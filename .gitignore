@@ -40,6 +40,13 @@ spring-shell.log
 *.key
 secrets/
 
+# ---- Terraform ----
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+
 # ---- SO ----
 .DS_Store
 Thumbs.db
