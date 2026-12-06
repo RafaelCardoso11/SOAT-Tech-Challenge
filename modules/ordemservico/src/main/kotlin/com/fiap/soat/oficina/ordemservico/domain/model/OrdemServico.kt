@@ -15,6 +15,7 @@ class OrdemServico private constructor(
     orcamento: Orcamento?,
     execucaoIniciadaEm: Instant?,
     execucaoFinalizadaEm: Instant?,
+    val itensSolicitados: List<ItemSolicitado>,
 ) {
     var status: StatusOS = status
         private set
@@ -131,7 +132,12 @@ class OrdemServico private constructor(
     }
 
     companion object {
-        fun criar(documento: Documento, veiculo: Veiculo, relato: String): OrdemServico =
+        fun criar(
+            documento: Documento,
+            veiculo: Veiculo,
+            relato: String,
+            itensSolicitados: List<ItemSolicitado> = emptyList(),
+        ): OrdemServico =
             OrdemServico(
                 id = null,
                 documento = documento,
@@ -144,6 +150,7 @@ class OrdemServico private constructor(
                 orcamento = null,
                 execucaoIniciadaEm = null,
                 execucaoFinalizadaEm = null,
+                itensSolicitados = itensSolicitados,
             )
 
         fun reconstituir(
@@ -158,10 +165,11 @@ class OrdemServico private constructor(
             orcamento: Orcamento? = null,
             execucaoIniciadaEm: Instant? = null,
             execucaoFinalizadaEm: Instant? = null,
+            itensSolicitados: List<ItemSolicitado> = emptyList(),
         ): OrdemServico =
             OrdemServico(
                 id, documento, veiculo, relato, status, transicoes, observacoes, liberadoParaOrcamento, orcamento,
-                execucaoIniciadaEm, execucaoFinalizadaEm,
+                execucaoIniciadaEm, execucaoFinalizadaEm, itensSolicitados,
             )
     }
 }

@@ -62,4 +62,8 @@ class OrdemServicoJpaEntity(
     @OneToMany(cascade = [CascadeType.ALL], orphanRemoval = true)
     @JoinColumn(name = "ordem_servico_id", nullable = false)
     var transicoes: MutableList<TransicaoStatusJpaEntity> = mutableListOf(),
+
+    @OneToMany(cascade = [CascadeType.ALL], orphanRemoval = true)
+    @JoinColumn(name = "ordem_servico_id", nullable = false)
+    var itensSolicitados: MutableList<ItemSolicitadoJpaEntity> = mutableListOf(),
 )

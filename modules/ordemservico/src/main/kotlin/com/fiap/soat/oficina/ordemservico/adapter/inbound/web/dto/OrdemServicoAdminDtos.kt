@@ -1,6 +1,7 @@
 package com.fiap.soat.oficina.ordemservico.adapter.inbound.web.dto
 
 import com.fiap.soat.oficina.ordemservico.domain.model.ItemOrcamento
+import com.fiap.soat.oficina.ordemservico.domain.model.ItemSolicitado
 import com.fiap.soat.oficina.ordemservico.domain.model.Orcamento
 import com.fiap.soat.oficina.ordemservico.domain.model.OrdemServico
 import com.fiap.soat.oficina.ordemservico.domain.model.Pagina
@@ -62,6 +63,7 @@ data class OrdemServicoDetalheResponse(
     val relato: String,
     val observacoes: String?,
     val liberadoParaOrcamento: Boolean,
+    val itensSolicitados: List<ItemSolicitadoResponse>,
     val orcamento: OrcamentoDetalheResponse?,
     val execucao: ExecucaoResponse,
     val historico: List<TransicaoResponse>,
@@ -78,6 +80,7 @@ data class OrdemServicoDetalheResponse(
             relato = os.relato,
             observacoes = os.observacoes,
             liberadoParaOrcamento = os.liberadoParaOrcamento,
+            itensSolicitados = os.itensSolicitados.map(ItemSolicitadoResponse::de),
             orcamento = os.orcamento?.let(OrcamentoDetalheResponse::de),
             execucao = ExecucaoResponse(os.execucaoIniciadaEm, os.execucaoFinalizadaEm),
             historico = os.transicoes.map { TransicaoResponse(it.status.name, it.momento) },
@@ -120,6 +123,21 @@ data class PecaOrcamentoResponse(
     companion object {
         fun de(item: ItemOrcamento) =
             PecaOrcamentoResponse(item.descricao, item.valor.valor, item.itemEstoqueId, item.quantidade)
+    }
+}
+
+data class ItemSolicitadoResponse(
+    val tipo: String,
+    val descricao: String?,
+    val valor: BigDecimal?,
+    val servicoId: Long?,
+    val itemEstoqueId: Long?,
+    val quantidade: Int?,
+) {
+    companion object {
+        fun de(item: ItemSolicitado) = ItemSolicitadoResponse(
+            item.tipo.name, item.descricao, item.valor, item.servicoId, item.itemEstoqueId, item.quantidade,
+        )
     }
 }
 

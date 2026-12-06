@@ -32,7 +32,7 @@ class GerarOrcamentoService(
             ?: throw NoSuchElementException("Ordem de serviço não encontrada")
 
         val validoAte = Instant.now().plus(Duration.ofDays(validadeDias))
-        val orcamento = ordem.gerarOrcamento(montador.montar(itens), validoAte)
+        val orcamento = ordem.gerarOrcamento(montador.montar(itens.ifEmpty { ordem.itensSolicitados }), validoAte)
 
         val reservouTudo = orcamento.itens.filter { it.tipo == TipoItem.PECA }
             .all { estoque.reservar(ordemServicoId, it.itemEstoqueId!!, it.quantidade!!) }

@@ -5,7 +5,14 @@ import com.fiap.soat.oficina.ordemservico.domain.event.OrdemServicoCriada
 import com.fiap.soat.oficina.ordemservico.domain.model.OrdemServico
 import com.fiap.soat.oficina.ordemservico.domain.model.StatusOS
 import com.fiap.soat.oficina.ordemservico.domain.port.inbound.CriarOrdemServico
+import com.fiap.soat.oficina.ordemservico.domain.model.ItemSolicitado
+import com.fiap.soat.oficina.ordemservico.domain.model.TipoItem
+import com.fiap.soat.oficina.ordemservico.domain.port.outbound.CatalogoPort
+import com.fiap.soat.oficina.ordemservico.domain.port.outbound.ClientePort
+import com.fiap.soat.oficina.ordemservico.domain.port.outbound.ItemCatalogo
 import com.fiap.soat.oficina.ordemservico.domain.port.outbound.OrdemServicoRepository
+import com.fiap.soat.oficina.shared.domain.vo.Dinheiro
+import com.fiap.soat.oficina.shared.domain.vo.Documento
 import com.fiap.soat.oficina.ordemservico.domain.port.outbound.PublicadorDeEventos
 import io.mockk.every
 import io.mockk.mockk
@@ -14,12 +21,19 @@ import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import java.math.BigDecimal
 
 class CriarOrdemServicoServiceTest {
 
     private val repositorio = mockk<OrdemServicoRepository>()
     private val eventos = mockk<PublicadorDeEventos>(relaxed = true)
-    private val service = CriarOrdemServicoService(repositorio, eventos)
+    private val catalogo = mockk<CatalogoPort> {
+        every { buscarServico(1L) } returns ItemCatalogo("Troca de óleo", Dinheiro.of(BigDecimal("120.00")))
+        every { buscarServico(99L) } returns null
+        every { buscarPeca(3L) } returns ItemCatalogo("Pastilha", Dinheiro.of(BigDecimal("50.00")))
+    }
+    private val clientes = mockk<ClientePort>(relaxed = true)
+    private val service = CriarOrdemServicoService(repositorio, eventos, catalogo, clientes)
 
     private fun comando(
         documento: String = "123.456.789-09",
@@ -82,5 +96,36 @@ class CriarOrdemServicoServiceTest {
     fun `Ano invalido`() {
         assertThatThrownBy { service.criar(comando(ano = 0)) }
             .hasMessage("Ano inválido")
+    }
+
+    @Test
+    fun `guarda os servicos e pecas solicitados e garante o cliente`() {
+        val salva = slot<OrdemServico>()
+        every { repositorio.salvar(capture(salva)) } returns 10L
+        val itens = listOf(
+            ItemSolicitado(TipoItem.SERVICO, servicoId = 1L),
+            ItemSolicitado(TipoItem.PECA, itemEstoqueId = 3L, quantidade = 2),
+        )
+
+        service.criar(
+            CriarOrdemServico(
+                "123.456.789-09", "ABC1D23", "Fiat", "Uno", 2020, "Barulho ao frear",
+                nomeCliente = "Maria", emailCliente = "maria@email.com", itens = itens,
+            ),
+        )
+
+        assertThat(salva.captured.itensSolicitados).isEqualTo(itens)
+        verify { clientes.garantirCadastro(Documento.of("123.456.789-09"), "Maria", "maria@email.com") }
+    }
+
+    @Test
+    fun `servico inexistente impede a abertura sem cadastrar cliente nem salvar`() {
+        val itens = listOf(ItemSolicitado(TipoItem.SERVICO, servicoId = 99L))
+
+        assertThatThrownBy {
+            service.criar(CriarOrdemServico("123.456.789-09", "ABC1D23", "Fiat", "Uno", 2020, "Barulho", itens = itens))
+        }.isInstanceOf(NoSuchElementException::class.java)
+        verify(exactly = 0) { clientes.garantirCadastro(any(), any(), any()) }
+        verify(exactly = 0) { repositorio.salvar(any()) }
     }
 }

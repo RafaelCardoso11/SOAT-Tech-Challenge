@@ -197,7 +197,7 @@ Rotas administrativas em `/api/admin/ordens`, protegidas por JWT. Especificaçõ
 
 | Operação | Rota |
 |----------|------|
-| Criar OS (UC01) | `POST /api/admin/ordens` |
+| Criar OS (UC01) | `POST /api/admin/ordens` com cliente, veículo e relato; opcionais `nome` e `email` (cadastram o cliente se o documento for novo), `servicos` (`servicoId` ou `descricao` + `valor`) e `pecas` (`itemEstoqueId` + `quantidade`). Os itens ficam na OS e preenchem o orçamento gerado sem `itens` |
 | Listar e detalhar OS | `GET /api/admin/ordens` (filtro `?status=` com `RECEBIDA`, `EM_DIAGNOSTICO`, `AGUARDANDO_APROVACAO`, `EM_EXECUCAO`, `FINALIZADA` ou `ENTREGUE`; paginado com `?page=0&size=20`) · `GET /api/admin/ordens/{id}` (orçamento com serviços e peças, execução e histórico de status) |
 | Diagnóstico (UC02) | `POST /api/admin/ordens/{id}/diagnostico/iniciar` · `/inspecao` · `/finalizar` |
 | Gerar orçamento (UC03) | `POST /api/admin/ordens/{id}/orcamento` |

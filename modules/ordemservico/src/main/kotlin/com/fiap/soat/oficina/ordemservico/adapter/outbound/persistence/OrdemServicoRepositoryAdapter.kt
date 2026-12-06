@@ -1,6 +1,7 @@
 package com.fiap.soat.oficina.ordemservico.adapter.outbound.persistence
 
 import com.fiap.soat.oficina.ordemservico.domain.model.ItemOrcamento
+import com.fiap.soat.oficina.ordemservico.domain.model.ItemSolicitado
 import com.fiap.soat.oficina.ordemservico.domain.model.Orcamento
 import com.fiap.soat.oficina.ordemservico.domain.model.OrdemServico
 import com.fiap.soat.oficina.ordemservico.domain.model.Pagina
@@ -54,6 +55,9 @@ class OrdemServicoRepositoryAdapter(
             }
         }
         // shortcut: histórico append-only — anexa só as transições além das já persistidas; revisar se transições puderem ser editadas/removidas.
+        if (entidade.itensSolicitados.isEmpty()) {
+            entidade.itensSolicitados.addAll(ordemServico.itensSolicitados.map { it.toJpa() })
+        }
         val novas = ordemServico.transicoes.drop(entidade.transicoes.size)
         entidade.transicoes.addAll(
             novas.map { TransicaoStatusJpaEntity(status = it.status.name, momento = it.momento) },
@@ -122,7 +126,19 @@ private fun OrdemServicoJpaEntity.toDomain(): OrdemServico =
         orcamento = orcamento?.toDomain(),
         execucaoIniciadaEm = execucaoIniciadaEm,
         execucaoFinalizadaEm = execucaoFinalizadaEm,
+        itensSolicitados = itensSolicitados.map {
+            ItemSolicitado(TipoItem.valueOf(it.tipo), it.descricao, it.valor, it.servicoId, it.itemEstoqueId, it.quantidade)
+        },
     )
+
+private fun ItemSolicitado.toJpa() = ItemSolicitadoJpaEntity(
+    tipo = tipo.name,
+    descricao = descricao,
+    valor = valor,
+    servicoId = servicoId,
+    itemEstoqueId = itemEstoqueId,
+    quantidade = quantidade,
+)
 
 private fun List<ItemOrcamentoJpaEntity>.diferemDe(itens: List<ItemOrcamento>): Boolean =
     map { listOf(it.tipo, it.descricao, it.valor.stripTrailingZeros(), it.itemEstoqueId, it.quantidade) } !=
