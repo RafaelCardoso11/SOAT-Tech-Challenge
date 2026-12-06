@@ -15,7 +15,6 @@ import com.fiap.soat.oficina.shared.domain.vo.Dinheiro
 import com.fiap.soat.oficina.shared.domain.vo.Documento
 import com.fiap.soat.oficina.shared.domain.vo.Placa
 import org.springframework.data.domain.PageRequest
-import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 
@@ -93,12 +92,8 @@ class OrdemServicoRepositoryAdapter(
 
     @Transactional(readOnly = true)
     override fun listar(status: StatusOS?, pagina: Int, tamanho: Int): Pagina<ResumoOrdemServico> {
-        val ordenacao = PageRequest.of(pagina, tamanho, Sort.by(Sort.Direction.DESC, "id"))
-        val resultado = if (status == null) {
-            springData.findAllBy(ordenacao)
-        } else {
-            springData.findByStatus(status.name, ordenacao)
-        }
+        val filtro = status?.let(::listOf) ?: StatusOS.EM_ANDAMENTO_POR_PRIORIDADE
+        val resultado = springData.listarPorPrioridade(filtro.map { it.name }, PageRequest.of(pagina, tamanho))
         return Pagina(resultado.content.map { it.toResumo() }, pagina, tamanho, resultado.totalElements)
     }
 }

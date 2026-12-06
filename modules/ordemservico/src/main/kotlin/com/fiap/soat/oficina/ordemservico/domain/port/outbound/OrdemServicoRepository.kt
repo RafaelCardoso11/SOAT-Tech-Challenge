@@ -14,7 +14,7 @@ interface OrdemServicoRepository {
     fun buscarPorDocumento(documento: String): List<OrdemServico>
     fun buscarExpiraveis(agora: Instant): List<OrdemServico>
 
-    /** Página de resumos, da OS mais recente para a mais antiga; sem [status] traz todas. */
+    /** Página de resumos por prioridade de status e, dentro dela, da mais antiga; sem [status] traz só as OS em andamento. */
     fun listar(status: StatusOS?, pagina: Int, tamanho: Int): Pagina<ResumoOrdemServico>
 
     /** OS com início e fim de execução registrados (para o tempo médio). */
