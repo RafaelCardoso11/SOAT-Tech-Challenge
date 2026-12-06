@@ -1,6 +1,6 @@
 # Documento de Arquitetura — Sistema de Gestão de Oficina Mecânica
 
-**Curso:** SOAT — Software Architecture · **Fase:** 1 (Tech Challenge FIAP)
+**Curso:** SOAT — Software Architecture · **Fases:** 1 e 2 (Tech Challenge FIAP)
 **Status:** Aprovado e em implementação · **Atualizado em:** 2026-11-02
 **Stack definida:** Kotlin + Spring Boot · PostgreSQL
 **Abordagem de trabalho:** Spec-Driven Development (SDD)
@@ -409,6 +409,10 @@ Ordem natural de extração: `estoque` (fluxo mais assíncrono) → `cadastro` (
 | UC11 | Entregar Veículo | ✅ implementado (comprovante) | `specs/entregar-veiculo/` |
 | UC12 | Consultar Status | ✅ implementado | `specs/consultar-status/` |
 | UC13 | Tempo Médio de Execução | ✅ implementado | `specs/tempo-medio-execucao/` |
+| UC14 | Listar OS por prioridade | ✅ Fase 2 | `specs/listar-ordens/` |
+| UC15 | Notificar mudança de status | ✅ Fase 2 | `specs/notificacao-status/` |
+| UC16 | Decisão do orçamento por webhook | ✅ Fase 2 | `specs/webhook-orcamento/` |
+| UC01 (evolução) | Abertura com cliente, serviços e peças | ✅ Fase 2 | `specs/abertura-os-completa/` |
 
 Transversais prontos: autenticação JWT (`specs/auth-jwt/`), CRUDs de cadastro e estoque, notificação por
 e-mail (`specs/notificacao-email/`), Docker Compose, CI com gate Jacoco e scan Trivy.
@@ -424,3 +428,37 @@ e-mail (`specs/notificacao-email/`), Docker Compose, CI com gate Jacoco e scan T
 - **Sem `CadastroPort`**: a OS guarda documento e veículo como VOs próprios e não consulta o cadastro na abertura.
 - **Domain services** não foram necessários; as regras de transição ficam no agregado `OrdemServico`.
 - **ADRs** ficam resumidos no §4, sem arquivos individuais.
+
+---
+
+## 12. Fase 2 — infraestrutura e escalabilidade
+
+### ADR-0011 — Kubernetes local com kind e escala por HPA
+**Decisão:** a aplicação roda em Kubernetes; o cluster de referência é o **kind** (1 control-plane + 2
+workers), local e no runner do GitHub Actions. O `Deployment` não fixa réplicas: o **HPA** decide entre o
+mínimo e o máximo do ambiente, por CPU (70%) e memória (85%), com métricas do **metrics-server**. As probes de
+startup, liveness e readiness usam o Actuator (`/actuator/health/**`, liberado no Spring Security).
+**Alternativas:** EKS/GKE — custo e credenciais de nuvem para um MVP acadêmico; minikube — equivalente, mas o
+kind roda igual no CI.
+**Consequências:** +ambiente reproduzível sem custo, +mesmo manifesto local e no CI; −sem balanceador real
+(acesso por NodePort mapeado no host).
+
+### ADR-0012 — Kustomize com base e overlays por ambiente, sincronizado por Argo CD
+**Decisão:** `k8s/base` guarda os recursos comuns; `k8s/overlays/dev` e `k8s/overlays/prod` definem
+namespace, imagem, HPA, recursos e Secrets. Uma `Application` do Argo CD por ambiente aponta para o overlay
+(dev com sync automático, prod manual). Secrets de prod ficam fora do Git.
+**Consequências:** +promoção entre ambientes por diff de YAML, +GitOps; −Secrets de prod exigem processo à
+parte (Sealed Secrets/External Secrets na evolução).
+
+### ADR-0013 — Pipeline de CI/CD no GitHub Actions com imagem no GHCR
+**Decisão:** PRs rodam o CI (build, testes, Jacoco). Na `main`, o workflow **CI/CD** reutiliza o CI, publica a
+imagem no **GHCR** (`:sha` e `:latest`), cria um cluster kind no runner, aplica banco e aplicação pelo overlay
+de dev e faz um smoke test.
+**Consequências:** +cada merge prova o deploy de ponta a ponta; −o cluster do CI é efêmero (o ambiente
+persistente é sincronizado pelo Argo CD).
+
+### Riscos conhecidos
+- **Job agendado em várias réplicas:** a expiração de orçamentos (UC08) roda em todos os pods; precisa de
+  trava distribuída (ex.: ShedLock) para não duplicar avisos.
+- **PostgreSQL no cluster:** adequado ao ambiente local; em produção, banco gerenciado.
+
