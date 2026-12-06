@@ -92,6 +92,7 @@ Estrutura dos manifestos, diferenças entre ambientes e uso com Argo CD: [`k8s/R
 ### Collection das APIs
 
 - Swagger UI: `http://localhost:8080/swagger-ui.html` · OpenAPI: `http://localhost:8080/v3/api-docs`
+- OpenAPI versionado (importável no Postman e no Insomnia): [`docs/api/openapi.json`](docs/api/openapi.json)
 - Requisições da demonstração (REST Client do VS Code / IntelliJ HTTP Client): [`docs/apresentacao/fase2/demo.http`](docs/apresentacao/fase2/demo.http)
 
 ### Vídeo da Fase 2
