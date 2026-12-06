@@ -3,7 +3,6 @@ package com.fiap.soat.oficina
 import com.fiap.soat.oficina.ordemservico.domain.model.OrdemServico
 import com.fiap.soat.oficina.ordemservico.domain.model.StatusOS
 import com.fiap.soat.oficina.ordemservico.domain.model.Veiculo
-import com.fiap.soat.oficina.ordemservico.domain.port.inbound.RealizarDiagnosticoUseCase
 import com.fiap.soat.oficina.ordemservico.domain.port.outbound.OrdemServicoRepository
 import com.fiap.soat.oficina.shared.domain.vo.Documento
 import com.fiap.soat.oficina.shared.domain.vo.Placa
@@ -12,6 +11,8 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionTemplate
 import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -25,7 +26,7 @@ class ListarOrdensPersistenceIntegrationTest {
     lateinit var repositorio: OrdemServicoRepository
 
     @Autowired
-    lateinit var realizarDiagnostico: RealizarDiagnosticoUseCase
+    lateinit var transacoes: PlatformTransactionManager
 
     private fun criar(status: StatusOS): Long {
         val id = repositorio.salvar(
@@ -36,31 +37,55 @@ class ListarOrdensPersistenceIntegrationTest {
             ),
         )
         if (status == StatusOS.RECEBIDA) return id
-        realizarDiagnostico.iniciar(id)
-        if (status == StatusOS.FINALIZADA) realizarDiagnostico.finalizar(id, pecaIdentificada = false)
+        TransactionTemplate(transacoes).executeWithoutResult {
+            val atual = repositorio.buscarPorId(id)!!
+            repositorio.salvar(
+                OrdemServico.reconstituir(id, atual.documento, atual.veiculo, atual.relato, status, atual.transicoes),
+            )
+        }
         return id
     }
 
     private fun total(status: StatusOS?) = repositorio.listar(status, 0, 1).totalElementos
 
+    private fun listarTudo() = repositorio.listar(null, 0, 100).conteudo
+
     @Test
-    fun `lista da OS mais recente para a mais antiga`() {
-        val primeira = criar(StatusOS.RECEBIDA)
-        val segunda = criar(StatusOS.RECEBIDA)
-        val terceira = criar(StatusOS.RECEBIDA)
+    fun `lista por prioridade de status e, no mesmo status, da mais antiga para a mais nova`() {
+        val recebidaAntiga = criar(StatusOS.RECEBIDA)
+        val emExecucao = criar(StatusOS.EM_EXECUCAO)
+        val emDiagnostico = criar(StatusOS.EM_DIAGNOSTICO)
+        val aguardando = criar(StatusOS.AGUARDANDO_APROVACAO)
+        val recebidaNova = criar(StatusOS.RECEBIDA)
+        val criadas = setOf(recebidaAntiga, emExecucao, emDiagnostico, aguardando, recebidaNova)
 
-        val pagina = repositorio.listar(null, 0, 3)
+        val lista = listarTudo()
 
-        assertThat(pagina.conteudo.map { it.numero }).containsExactly(terceira, segunda, primeira)
+        assertThat(lista.map { it.numero }.filter { it in criadas })
+            .containsExactly(emExecucao, aguardando, emDiagnostico, recebidaAntiga, recebidaNova)
+        assertThat(lista.map { StatusOS.EM_ANDAMENTO_POR_PRIORIDADE.indexOf(it.status) }).isSorted
+    }
+
+    @Test
+    fun `listagem sem filtro nao traz OS finalizadas nem entregues`() {
+        val finalizada = criar(StatusOS.FINALIZADA)
+        val entregue = criar(StatusOS.ENTREGUE)
+        val recebida = criar(StatusOS.RECEBIDA)
+
+        val lista = listarTudo()
+
+        assertThat(lista.map { it.numero }).contains(recebida).doesNotContain(finalizada, entregue)
+        assertThat(lista.map { it.status }).doesNotContain(StatusOS.FINALIZADA, StatusOS.ENTREGUE)
+        assertThat(repositorio.buscarPorId(finalizada)).isNotNull
+        assertThat(repositorio.listar(StatusOS.FINALIZADA, 0, 100).conteudo.map { it.numero }).contains(finalizada)
     }
 
     @Test
     fun `o resumo traz status, documento, veiculo e relato`() {
         val id = criar(StatusOS.RECEBIDA)
 
-        val resumo = repositorio.listar(null, 0, 1).conteudo.single()
+        val resumo = listarTudo().single { it.numero == id }
 
-        assertThat(resumo.numero).isEqualTo(id)
         assertThat(resumo.status).isEqualTo(StatusOS.RECEBIDA)
         assertThat(resumo.documento.valor).isEqualTo("12345678909")
         assertThat(resumo.veiculo.placa.valor).isEqualTo("ABC1D23")
@@ -113,10 +138,10 @@ class ListarOrdensPersistenceIntegrationTest {
     fun `paginas diferentes trazem OS diferentes`() {
         repeat(3) { criar(StatusOS.RECEBIDA) }
 
-        val pagina0 = repositorio.listar(null, 0, 1).conteudo.single().numero
-        val pagina1 = repositorio.listar(null, 1, 1).conteudo.single().numero
+        val pagina0 = repositorio.listar(StatusOS.RECEBIDA, 0, 1).conteudo.single().numero
+        val pagina1 = repositorio.listar(StatusOS.RECEBIDA, 1, 1).conteudo.single().numero
 
-        assertThat(pagina0).isGreaterThan(pagina1)
+        assertThat(pagina0).isLessThan(pagina1)
     }
 
     @Test
