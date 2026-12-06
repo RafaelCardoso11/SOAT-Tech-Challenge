@@ -28,6 +28,10 @@ notificacao:
     remetente: ${NOTIFICACAO_EMAIL_REMETENTE:oficina@exemplo.com}
     destinatario-padrao: ${NOTIFICACAO_EMAIL_DESTINATARIO:cliente@exemplo.com}
 
+webhook:
+  orcamento:
+    token: ${WEBHOOK_ORCAMENTO_TOKEN:}
+
 orcamento:
   validade-dias: ${ORCAMENTO_VALIDADE_DIAS:7}
   expiracao-cron: ${ORCAMENTO_EXPIRACAO_CRON:0 0 * * * *}

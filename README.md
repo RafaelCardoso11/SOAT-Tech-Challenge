@@ -203,6 +203,7 @@ Rotas administrativas em `/api/admin/ordens`, protegidas por JWT. Especificaçõ
 | Gerar orçamento (UC03) | `POST /api/admin/ordens/{id}/orcamento` |
 | Aprovar / rejeitar / revisar (UC05–UC07) | `POST /api/admin/ordens/{id}/orcamento/aprovar` · `/rejeitar` · `/revisar` |
 | Cliente vê, aprova ou rejeita pelo link do e-mail (UC05, UC06) | `GET /api/public/orcamentos/{token}` · `POST …/aprovar` · `POST …/rejeitar` |
+| Decisão do orçamento vinda de sistema externo (UC16) | `POST /api/webhooks/orcamentos` com o cabeçalho `X-Webhook-Token` e o corpo `{"ordemServicoId": 10, "decisao": "APROVADO" \| "RECUSADO", "motivo": "opcional"}`. O segredo vem de `WEBHOOK_ORCAMENTO_TOKEN`; sem ele configurado, o webhook responde 401. Reenviar a mesma decisão não tem efeito |
 | Expirar orçamentos vencidos (UC08) | `POST /api/admin/orcamentos/expirar` |
 | Iniciar / finalizar execução (UC09, UC10) | `POST /api/admin/ordens/{id}/execucao/iniciar` · `/finalizar` com `{"todosAplicados": true}` |
 | Entregar veículo (UC11) | `POST /api/admin/ordens/{id}/entrega` → comprovante |
