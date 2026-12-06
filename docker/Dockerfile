@@ -30,7 +30,6 @@ USER 1001
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 EXPOSE 8080
 
-# A imagem não tem curl; o bash abre a conexão HTTP direto pelo /dev/tcp.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=5 \
   CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /actuator/health/readiness HTTP/1.0\r\n\r\n" >&3 && grep -q "\"UP\"" <&3'
 
