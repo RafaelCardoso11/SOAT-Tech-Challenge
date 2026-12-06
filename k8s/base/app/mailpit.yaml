@@ -36,7 +36,6 @@ metadata:
   labels:
     app.kubernetes.io/name: mailpit
 spec:
-  type: NodePort
   selector:
     app.kubernetes.io/name: mailpit
   ports:
@@ -44,4 +43,3 @@ spec:
       port: 1025
     - name: http
       port: 8025
-      nodePort: 30025

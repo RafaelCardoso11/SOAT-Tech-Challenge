@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: oficina
+resources:
+  - database/service.yaml
+  - database/statefulset.yaml
+  - app/configmap.yaml
+  - app/mailpit.yaml
+  - app/deployment.yaml
+  - app/service.yaml
+  - app/hpa.yaml
+images:
+  - name: oficina
+    newName: oficina
+    newTag: local

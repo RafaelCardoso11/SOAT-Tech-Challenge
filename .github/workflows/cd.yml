@@ -104,11 +104,11 @@ jobs:
       - name: Estado do cluster
         if: always()
         run: |
-          kubectl -n oficina get pods,svc,hpa -o wide || true
-          kubectl top pods -n oficina || true
+          kubectl -n oficina-dev get pods,svc,hpa -o wide || true
+          kubectl top pods -n oficina-dev || true
 
       - name: Logs em caso de falha
         if: failure()
         run: |
-          kubectl -n oficina describe pods || true
-          kubectl -n oficina logs deployment/oficina --tail=200 || true
+          kubectl -n oficina-dev describe pods || true
+          kubectl -n oficina-dev logs deployment/oficina --tail=200 || true
