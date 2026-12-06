@@ -11,6 +11,7 @@ import com.fiap.soat.oficina.ordemservico.application.usecase.FinalizarExecucaoS
 import com.fiap.soat.oficina.ordemservico.application.usecase.GerarOrcamentoService
 import com.fiap.soat.oficina.ordemservico.application.usecase.IniciarExecucaoService
 import com.fiap.soat.oficina.ordemservico.application.usecase.RealizarDiagnosticoService
+import com.fiap.soat.oficina.ordemservico.application.usecase.RepositorioQueNotificaStatus
 import com.fiap.soat.oficina.ordemservico.application.usecase.RejeitarOrcamentoService
 import com.fiap.soat.oficina.ordemservico.application.usecase.RevisarOrcamentoService
 import com.fiap.soat.oficina.ordemservico.domain.port.inbound.AprovarOrcamentoUseCase
@@ -42,7 +43,8 @@ class OrdemServicoBeanConfig {
     fun criarOrdemServicoUseCase(
         repositorio: OrdemServicoRepository,
         eventos: PublicadorDeEventos,
-    ): CriarOrdemServicoUseCase = CriarOrdemServicoService(repositorio, eventos)
+        notificacao: NotificacaoPort,
+    ): CriarOrdemServicoUseCase = CriarOrdemServicoService(notificando(repositorio, notificacao), eventos)
 
     @Bean
     fun consultarOrdensUseCase(
@@ -58,7 +60,8 @@ class OrdemServicoBeanConfig {
     fun realizarDiagnosticoUseCase(
         repositorio: OrdemServicoRepository,
         eventos: PublicadorDeEventos,
-    ): RealizarDiagnosticoUseCase = RealizarDiagnosticoService(repositorio, eventos)
+        notificacao: NotificacaoPort,
+    ): RealizarDiagnosticoUseCase = RealizarDiagnosticoService(notificando(repositorio, notificacao), eventos)
 
     @Bean
     fun gerarOrcamentoUseCase(
@@ -68,13 +71,14 @@ class OrdemServicoBeanConfig {
         catalogo: CatalogoPort,
         notificacao: NotificacaoPort,
         @Value("\${orcamento.validade-dias}") validadeDias: Long,
-    ): GerarOrcamentoUseCase = GerarOrcamentoService(repositorio, eventos, estoque, catalogo, notificacao, validadeDias)
+    ): GerarOrcamentoUseCase = GerarOrcamentoService(notificando(repositorio, notificacao), eventos, estoque, catalogo, notificacao, validadeDias)
 
     @Bean
     fun aprovarOrcamentoUseCase(
         repositorio: OrdemServicoRepository,
         eventos: PublicadorDeEventos,
-    ): AprovarOrcamentoUseCase = AprovarOrcamentoService(repositorio, eventos)
+        notificacao: NotificacaoPort,
+    ): AprovarOrcamentoUseCase = AprovarOrcamentoService(notificando(repositorio, notificacao), eventos)
 
     @Bean
     fun rejeitarOrcamentoUseCase(
@@ -82,7 +86,7 @@ class OrdemServicoBeanConfig {
         eventos: PublicadorDeEventos,
         estoque: EstoquePort,
         notificacao: NotificacaoPort,
-    ): RejeitarOrcamentoUseCase = RejeitarOrcamentoService(repositorio, eventos, estoque, notificacao)
+    ): RejeitarOrcamentoUseCase = RejeitarOrcamentoService(notificando(repositorio, notificacao), eventos, estoque, notificacao)
 
     @Bean
     fun revisarOrcamentoUseCase(
@@ -107,13 +111,14 @@ class OrdemServicoBeanConfig {
         eventos: PublicadorDeEventos,
         estoque: EstoquePort,
         notificacao: NotificacaoPort,
-    ): FinalizarExecucaoUseCase = FinalizarExecucaoService(repositorio, eventos, estoque, notificacao)
+    ): FinalizarExecucaoUseCase = FinalizarExecucaoService(notificando(repositorio, notificacao), eventos, estoque, notificacao)
 
     @Bean
     fun entregarVeiculoUseCase(
         repositorio: OrdemServicoRepository,
         eventos: PublicadorDeEventos,
-    ): EntregarVeiculoUseCase = EntregarVeiculoService(repositorio, eventos)
+        notificacao: NotificacaoPort,
+    ): EntregarVeiculoUseCase = EntregarVeiculoService(notificando(repositorio, notificacao), eventos)
 
     @Bean
     fun expirarOrcamentosUseCase(
@@ -121,7 +126,7 @@ class OrdemServicoBeanConfig {
         eventos: PublicadorDeEventos,
         estoque: EstoquePort,
         notificacao: NotificacaoPort,
-    ): ExpirarOrcamentosUseCase = ExpirarOrcamentosService(repositorio, eventos, estoque, notificacao)
+    ): ExpirarOrcamentosUseCase = ExpirarOrcamentosService(notificando(repositorio, notificacao), eventos, estoque, notificacao)
 
     @Bean
     fun decidirOrcamentoPeloClienteUseCase(
@@ -130,4 +135,7 @@ class OrdemServicoBeanConfig {
         rejeitarOrcamento: RejeitarOrcamentoUseCase,
     ): DecidirOrcamentoPeloClienteUseCase =
         DecidirOrcamentoPeloClienteService(repositorio, aprovarOrcamento, rejeitarOrcamento)
+
+    private fun notificando(repositorio: OrdemServicoRepository, notificacao: NotificacaoPort): OrdemServicoRepository =
+        RepositorioQueNotificaStatus(repositorio, notificacao)
 }

@@ -4,16 +4,20 @@ import com.fiap.soat.oficina.cadastro.domain.error.RegistroNaoEncontradoExceptio
 import com.fiap.soat.oficina.cadastro.domain.model.Cliente
 import com.fiap.soat.oficina.cadastro.domain.port.inbound.ConsultarClienteUseCase
 import com.fiap.soat.oficina.ordemservico.adapter.outbound.notificacao.NotificacaoPorEmail
+import com.fiap.soat.oficina.ordemservico.domain.model.StatusOS
 import com.fiap.soat.oficina.shared.domain.vo.Dinheiro
 import com.fiap.soat.oficina.shared.domain.vo.Documento
+import com.fiap.soat.oficina.shared.domain.vo.Placa
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatCode
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.springframework.mail.MailSendException
 import org.springframework.mail.SimpleMailMessage
 import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.mock.web.MockHttpServletRequest
@@ -80,5 +84,27 @@ class NotificacaoPorEmailTest {
 
         verify { mailSender.send(capture(mensagem)) }
         assertThat(mensagem.captured.to).containsExactly("maria@email.com")
+    }
+
+    @Test
+    fun `mudanca de status vai para o cliente com numero, placa e status`() {
+        clienteCadastrado()
+
+        adapter.notificarMudancaDeStatus(10L, documento, Placa.of("ABC1D23"), StatusOS.AGUARDANDO_APROVACAO)
+
+        verify { mailSender.send(capture(mensagem)) }
+        assertThat(mensagem.captured.to).containsExactly("maria@email.com")
+        assertThat(mensagem.captured.subject).isEqualTo("OS #10: Aguardando aprovação")
+        assertThat(mensagem.captured.text).contains("#10").contains("ABC1D23").contains("Aguardando aprovação")
+    }
+
+    @Test
+    fun `falha no envio do aviso de status nao propaga`() {
+        clienteCadastrado()
+        every { mailSender.send(any<SimpleMailMessage>()) } throws MailSendException("SMTP fora")
+
+        assertThatCode {
+            adapter.notificarMudancaDeStatus(10L, documento, Placa.of("ABC1D23"), StatusOS.EM_EXECUCAO)
+        }.doesNotThrowAnyException()
     }
 }

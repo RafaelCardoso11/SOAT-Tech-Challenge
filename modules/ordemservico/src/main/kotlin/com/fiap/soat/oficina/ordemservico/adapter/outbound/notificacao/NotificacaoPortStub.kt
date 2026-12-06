@@ -1,8 +1,10 @@
 package com.fiap.soat.oficina.ordemservico.adapter.outbound.notificacao
 
+import com.fiap.soat.oficina.ordemservico.domain.model.StatusOS
 import com.fiap.soat.oficina.ordemservico.domain.port.outbound.NotificacaoPort
 import com.fiap.soat.oficina.shared.domain.vo.Dinheiro
 import com.fiap.soat.oficina.shared.domain.vo.Documento
+import com.fiap.soat.oficina.shared.domain.vo.Placa
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.stereotype.Component
 
@@ -21,4 +23,6 @@ class NotificacaoPortStub : NotificacaoPort {
     override fun notificarOrcamentoExpirado(ordemServicoId: Long) = Unit
 
     override fun notificarVeiculoPronto(ordemServicoId: Long, documento: Documento) = Unit
+
+    override fun notificarMudancaDeStatus(ordemServicoId: Long, documento: Documento, placa: Placa, status: StatusOS) = Unit
 }

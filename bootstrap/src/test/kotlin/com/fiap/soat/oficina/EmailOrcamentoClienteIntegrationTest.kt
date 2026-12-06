@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentCaptor
+import org.mockito.Mockito.atLeastOnce
 import org.mockito.Mockito.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
@@ -67,10 +68,13 @@ class EmailOrcamentoClienteIntegrationTest {
             """{ "itens": [ { "tipo": "serviço", "descricao": "Troca", "valor": 150.00 } ] }""",
         ).andExpect { status { isOk() } }
 
-        val mensagem = ArgumentCaptor.forClass(SimpleMailMessage::class.java)
-        verify(mailSender).send(mensagem.capture())
-        assertThat(mensagem.value.to).containsExactly("maria@email.com")
-        assertThat(mensagem.value.text).contains("http://localhost/api/public/orcamentos/")
+        val mensagens = ArgumentCaptor.forClass(SimpleMailMessage::class.java)
+        verify(mailSender, atLeastOnce()).send(mensagens.capture())
+        val orcamento = mensagens.allValues.single { it.subject == "Orçamento da OS #$id" }
+        assertThat(orcamento.to).containsExactly("maria@email.com")
+        assertThat(orcamento.text).contains("http://localhost/api/public/orcamentos/")
+        assertThat(mensagens.allValues.map { it.subject })
+            .contains("OS #$id: Recebida", "OS #$id: Em diagnóstico", "OS #$id: Aguardando aprovação")
     }
 
     companion object {
