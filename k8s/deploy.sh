@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Sobe o ambiente completo num cluster kind: cluster, metrics-server, banco e aplicação.
-# Uso (na raiz do repositório): ./k8s/deploy.sh [tag-da-imagem]
 set -euo pipefail
 
 CLUSTER=oficina

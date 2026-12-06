@@ -3,7 +3,6 @@ kind: Kustomization
 resources:
   - https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.8.0/components.yaml
 patches:
-  # No kind o kubelet usa certificado autoassinado.
   - target:
       kind: Deployment
       name: metrics-server

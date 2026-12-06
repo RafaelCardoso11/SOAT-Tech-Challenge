@@ -5,7 +5,6 @@ metadata:
   labels:
     app.kubernetes.io/name: oficina
 spec:
-  # Sem `replicas`: quem decide o número de pods é o HPA.
   revisionHistoryLimit: 3
   strategy:
     type: RollingUpdate
