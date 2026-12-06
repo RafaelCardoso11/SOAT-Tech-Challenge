@@ -125,7 +125,7 @@ Cenários BDD em [`docs/bdd/`](docs/bdd/), um arquivo `.feature` por caso de uso
 
 Swagger UI: `http://localhost:8080/swagger-ui.html` · OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 
-E-mails enviados em dev (orçamento gerado, rejeitado, expirado e veículo pronto) ficam no Mailpit: `http://localhost:8025`.
+E-mails enviados em dev (orçamento gerado, rejeitado, expirado, veículo pronto e aviso a cada mudança de status da OS) ficam no Mailpit: `http://localhost:8025`.
 
 ## Análise de vulnerabilidades
 
