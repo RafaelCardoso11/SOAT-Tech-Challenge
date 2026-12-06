@@ -13,14 +13,16 @@ kubectl config use-context "kind-${CLUSTER}"
 
 kubectl apply -k "$ROOT/k8s/metrics-server"
 
-docker build -t "$IMAGE" -f "$ROOT/docker/Dockerfile" "$ROOT"
+if [ "${SKIP_BUILD:-0}" != "1" ]; then
+  docker build -t "$IMAGE" -f "$ROOT/docker/Dockerfile" "$ROOT"
+fi
 kind load docker-image "$IMAGE" --name "$CLUSTER"
 
 kubectl apply -f "$ROOT/k8s/namespace.yaml"
 kubectl apply -k "$ROOT/k8s/database"
 kubectl -n oficina rollout status statefulset/postgres --timeout=180s
 
-(cd "$ROOT/k8s/app" && kubectl kustomize . | sed "s|image: oficina:local|image: ${IMAGE}|") | kubectl apply -f -
+kubectl kustomize "$ROOT/k8s/app" | sed "s|image: oficina:local|image: ${IMAGE}|" | kubectl apply -f -
 kubectl -n oficina rollout status deployment/mailpit --timeout=120s
 kubectl -n oficina rollout status deployment/oficina --timeout=300s
 
