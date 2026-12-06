@@ -44,7 +44,7 @@ class RequisicaoInvalidaIntegrationTest {
         value = [
             "/api/admin/ordens | {",
             "/api/admin/ordens | {}",
-            "/api/admin/ordens/1/orcamento | {}",
+            "/api/admin/ordens/1/orcamento | {\"itens\":\"x\"}",
             "/api/v1/admin/clientes | {",
             "/api/v1/admin/estoque/itens | {\"nome\":\"x\",\"tipo\":\"PECA\",\"preco\":\"abc\"}",
             "/api/admin/ordens/abc/entrega | {}",

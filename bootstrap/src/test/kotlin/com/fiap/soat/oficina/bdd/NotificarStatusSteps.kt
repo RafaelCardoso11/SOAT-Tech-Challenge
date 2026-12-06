@@ -27,7 +27,7 @@ class NotificarStatusSteps {
     private val notificacao = mockk<NotificacaoPort>(relaxed = true)
     private val eventos = mockk<PublicadorDeEventos>(relaxed = true)
     private val notificando = RepositorioQueNotificaStatus(repositorio, notificacao)
-    private val criar = CriarOrdemServicoService(notificando, eventos)
+    private val criar = CriarOrdemServicoService(notificando, eventos, mockk(), mockk(relaxed = true))
     private val diagnostico = RealizarDiagnosticoService(notificando, eventos)
 
     @Dado("que existe uma OS número {long} com status {string}")
