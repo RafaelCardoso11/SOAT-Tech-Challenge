@@ -30,6 +30,7 @@ class SecurityConfig(
                 it.requestMatchers(
                     "/api/auth/**",
                     "/api/public/**",
+                    "/api/webhooks/**",
                     "/api/ping",
                     "/swagger-ui.html",
                     "/swagger-ui/**",

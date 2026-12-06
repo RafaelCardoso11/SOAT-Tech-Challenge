@@ -10,6 +10,7 @@ import com.fiap.soat.oficina.ordemservico.application.usecase.ExpirarOrcamentosS
 import com.fiap.soat.oficina.ordemservico.application.usecase.FinalizarExecucaoService
 import com.fiap.soat.oficina.ordemservico.application.usecase.GerarOrcamentoService
 import com.fiap.soat.oficina.ordemservico.application.usecase.IniciarExecucaoService
+import com.fiap.soat.oficina.ordemservico.application.usecase.ProcessarDecisaoOrcamentoService
 import com.fiap.soat.oficina.ordemservico.application.usecase.RealizarDiagnosticoService
 import com.fiap.soat.oficina.ordemservico.application.usecase.RepositorioQueNotificaStatus
 import com.fiap.soat.oficina.ordemservico.application.usecase.RejeitarOrcamentoService
@@ -24,6 +25,7 @@ import com.fiap.soat.oficina.ordemservico.domain.port.inbound.ExpirarOrcamentosU
 import com.fiap.soat.oficina.ordemservico.domain.port.inbound.FinalizarExecucaoUseCase
 import com.fiap.soat.oficina.ordemservico.domain.port.inbound.GerarOrcamentoUseCase
 import com.fiap.soat.oficina.ordemservico.domain.port.inbound.IniciarExecucaoUseCase
+import com.fiap.soat.oficina.ordemservico.domain.port.inbound.ProcessarDecisaoOrcamentoUseCase
 import com.fiap.soat.oficina.ordemservico.domain.port.inbound.RealizarDiagnosticoUseCase
 import com.fiap.soat.oficina.ordemservico.domain.port.inbound.RejeitarOrcamentoUseCase
 import com.fiap.soat.oficina.ordemservico.domain.port.inbound.RevisarOrcamentoUseCase
@@ -135,6 +137,14 @@ class OrdemServicoBeanConfig {
         rejeitarOrcamento: RejeitarOrcamentoUseCase,
     ): DecidirOrcamentoPeloClienteUseCase =
         DecidirOrcamentoPeloClienteService(repositorio, aprovarOrcamento, rejeitarOrcamento)
+
+    @Bean
+    fun processarDecisaoOrcamentoUseCase(
+        repositorio: OrdemServicoRepository,
+        aprovarOrcamento: AprovarOrcamentoUseCase,
+        rejeitarOrcamento: RejeitarOrcamentoUseCase,
+    ): ProcessarDecisaoOrcamentoUseCase =
+        ProcessarDecisaoOrcamentoService(repositorio, aprovarOrcamento, rejeitarOrcamento)
 
     private fun notificando(repositorio: OrdemServicoRepository, notificacao: NotificacaoPort): OrdemServicoRepository =
         RepositorioQueNotificaStatus(repositorio, notificacao)
