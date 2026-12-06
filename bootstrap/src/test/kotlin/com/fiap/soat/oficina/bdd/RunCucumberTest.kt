@@ -12,4 +12,5 @@ import org.junit.platform.suite.api.Suite
 @ConfigurationParameter(key = Constants.GLUE_PROPERTY_NAME, value = "com.fiap.soat.oficina.bdd")
 @ConfigurationParameter(key = Constants.FILTER_TAGS_PROPERTY_NAME, value = "@implementado")
 @ConfigurationParameter(key = Constants.PLUGIN_PROPERTY_NAME, value = "pretty")
+@ConfigurationParameter(key = Constants.OBJECT_FACTORY_PROPERTY_NAME, value = "io.cucumber.core.backend.DefaultObjectFactory")
 class RunCucumberTest

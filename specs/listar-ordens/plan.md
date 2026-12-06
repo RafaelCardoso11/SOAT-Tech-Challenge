@@ -36,7 +36,7 @@ paginada. Controller, caso de uso e DTOs não mudam de contrato.
 - Nenhuma integração nova; sem evento de domínio (leitura).
 
 ## Test Strategy
-- **BDD:** `docs/bdd/uc14_listar_ordens.feature` (tag `@implementado`) com os cenários da spec.
+- **BDD:** `docs/bdd/uc14_listar_ordens.feature` (tag `@integracao`), executada por uma suíte Cucumber separada (`RunCucumberIntegracaoTest`) com `cucumber-spring`: contexto Spring real e Postgres via Testcontainers, porque a regra vive na query.
 - **Integração (Testcontainers):** `ListarOrdensPersistenceIntegrationTest` (ordem por prioridade, mais antiga primeiro, exclusão de finalizadas/entregues, filtro explícito, paginação) e `ConsultarOrdensAdminHttpIntegrationTest` (fluxo HTTP real até `EM_EXECUCAO` e `FINALIZADA`).
 - **Unit:** `ConsultarOrdensService` não muda (validação de página/tamanho já coberta).
 
@@ -51,4 +51,4 @@ paginada. Controller, caso de uso e DTOs não mudam de contrato.
 
 ## Risks / Open Questions
 - **"Mais antiga" = ordem de abertura** (`id` crescente, gerado na criação). Alternativa (data de entrada no status atual) descartada acima.
-- **BDD:** os steps Cucumber atuais usam repositório mockado, que não exercita a ordenação feita na query. Definir com o time se o UC14 roda com contexto Spring + Testcontainers (`cucumber-spring`) ou se o aceite fica nos testes de integração.
+- **BDD com Spring:** a suíte `@implementado` (mocks) segue com o `DefaultObjectFactory`; só a suíte `@integracao` usa o `SpringFactory`, para não subir contexto Spring nos cenários rápidos.

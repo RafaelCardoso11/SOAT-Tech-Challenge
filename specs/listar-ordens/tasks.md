@@ -19,7 +19,7 @@
 
 ## BDD
 
-- [ ] T009 - `docs/bdd/uc14_listar_ordens.feature` (`@implementado`) + steps em `bootstrap/.../bdd/` (forma de execução conforme Risks do plan)
+- [x] T009 - `docs/bdd/uc14_listar_ordens.feature` (`@integracao`) + `bootstrap/.../bddintegracao/` (Cucumber com contexto Spring e Postgres via Testcontainers)
 
 ## Docs
 
