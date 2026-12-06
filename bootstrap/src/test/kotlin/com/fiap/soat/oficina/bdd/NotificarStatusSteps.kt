@@ -33,7 +33,6 @@ class NotificarStatusSteps {
     @Dado("que existe uma OS número {long} com status {string}")
     fun existeOs(numero: Long, status: String) {
         val st = StatusOS.valueOf(status)
-        // Cada busca devolve uma cópia nova, como o repositório real: o decorador compara com o estado gravado.
         every { repositorio.buscarPorId(numero) } answers {
             OrdemServico.reconstituir(
                 id = numero,

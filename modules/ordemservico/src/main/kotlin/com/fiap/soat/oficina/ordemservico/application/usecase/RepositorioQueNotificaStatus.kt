@@ -4,7 +4,6 @@ import com.fiap.soat.oficina.ordemservico.domain.model.OrdemServico
 import com.fiap.soat.oficina.ordemservico.domain.port.outbound.NotificacaoPort
 import com.fiap.soat.oficina.ordemservico.domain.port.outbound.OrdemServicoRepository
 
-/** Avisa o cliente sempre que um `salvar` muda o status da OS. */
 class RepositorioQueNotificaStatus(
     private val repositorio: OrdemServicoRepository,
     private val notificacao: NotificacaoPort,
