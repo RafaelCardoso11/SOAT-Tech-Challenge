@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionTemplate
 import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -23,6 +25,9 @@ class ListarOrdensPersistenceIntegrationTest {
     @Autowired
     lateinit var repositorio: OrdemServicoRepository
 
+    @Autowired
+    lateinit var transacoes: PlatformTransactionManager
+
     private fun criar(status: StatusOS): Long {
         val id = repositorio.salvar(
             OrdemServico.criar(
@@ -32,10 +37,12 @@ class ListarOrdensPersistenceIntegrationTest {
             ),
         )
         if (status == StatusOS.RECEBIDA) return id
-        val atual = repositorio.buscarPorId(id)!!
-        repositorio.salvar(
-            OrdemServico.reconstituir(id, atual.documento, atual.veiculo, atual.relato, status, atual.transicoes),
-        )
+        TransactionTemplate(transacoes).executeWithoutResult {
+            val atual = repositorio.buscarPorId(id)!!
+            repositorio.salvar(
+                OrdemServico.reconstituir(id, atual.documento, atual.veiculo, atual.relato, status, atual.transicoes),
+            )
+        }
         return id
     }
 
