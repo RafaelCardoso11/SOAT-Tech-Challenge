@@ -8,5 +8,7 @@ nodes:
         hostPort: 8080
       - containerPort: 30025
         hostPort: 8025
+      - containerPort: 30081
+        hostPort: 8081
   - role: worker
   - role: worker

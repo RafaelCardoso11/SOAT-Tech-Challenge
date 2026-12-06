@@ -1,47 +1,56 @@
 # Manifestos Kubernetes
 
-Tudo no namespace `oficina`, aplicado com Kustomize (`kubectl apply -k`).
+Kustomize com uma base comum e um overlay por ambiente, no formato que o Argo CD sincroniza.
 
-| Pasta / arquivo | Recursos |
-|---|---|
-| `kind-config.yaml` | Cluster kind `oficina` (1 control-plane + 2 workers). Expõe a API em `localhost:8080` e o Mailpit em `localhost:8025` |
-| `metrics-server/` | metrics-server v0.8.0 (fonte de CPU/memória do HPA), com `--kubelet-insecure-tls` para o kind |
-| `namespace.yaml` | Namespace `oficina` |
-| `database/` | PostgreSQL 16: `StatefulSet` com volume de 1 Gi, `Service` headless `postgres` e `Secret` `postgres-credentials` |
-| `app/configmap.yaml` | `ConfigMap` `oficina-config`: URL do banco, SMTP, validade do orçamento, flags de JVM |
-| `app/secret.yaml` | `Secret` `oficina-secrets`: usuário e senha do banco, segredo do JWT |
-| `app/deployment.yaml` | `Deployment` `oficina`: probes de startup, liveness e readiness do Actuator; requests 250m/768Mi, limits 1 CPU/1 Gi |
-| `app/service.yaml` | `Service` `oficina` (NodePort 30080 → porta 8080 do host) |
-| `app/hpa.yaml` | `HorizontalPodAutoscaler`: 2 a 6 pods, alvo de 70% de CPU e 85% de memória |
-| `app/mailpit.yaml` | Mailpit (SMTP de desenvolvimento) para ver os e-mails enviados |
-
-Os `Secret` versionados têm só valores de desenvolvimento. Em outro ambiente, recrie-os antes do deploy:
-
-```bash
-kubectl -n oficina create secret generic oficina-secrets \
-  --from-literal=SPRING_DATASOURCE_USERNAME=oficina \
-  --from-literal=SPRING_DATASOURCE_PASSWORD='<senha>' \
-  --from-literal=JWT_SECRET='<segredo-longo>' \
-  --dry-run=client -o yaml | kubectl apply -f -
+```
+k8s/
+├── base/                 recursos comuns, sem namespace nem segredos
+│   ├── app/              ConfigMap, Deployment, Service, HPA, Mailpit
+│   └── database/         PostgreSQL 16 (StatefulSet + Service headless)
+├── overlays/
+│   ├── dev/              namespace oficina-dev, Secrets de desenvolvimento, HPA 1–4, NodePort 30080 (API) e 30025 (Mailpit)
+│   └── prod/             namespace oficina-prod, imagem do GHCR, HPA 3–10, mais CPU/memória, volume de 10 Gi, NodePort 30081
+├── argocd/               Application do Argo CD por ambiente (dev com sync automático, prod manual)
+├── metrics-server/       fonte de CPU/memória do HPA (com --kubelet-insecure-tls para o kind)
+├── kind-config.yaml      cluster local: 1 control-plane + 2 workers
+└── deploy.sh             sobe o cluster kind e aplica um overlay
 ```
 
-## Deploy local
+| Recurso | Base | dev | prod |
+|---|---|---|---|
+| Namespace | — | `oficina-dev` | `oficina-prod` |
+| Imagem | `oficina:local` | `oficina:local` (carregada no kind) | `ghcr.io/rafaelcardoso11/soat-tech-challenge:latest` |
+| HPA (CPU 70%, memória 85%) | 2–6 pods | 1–4 pods | 3–10 pods |
+| Requests / limits | 250m/768Mi · 1 CPU/1Gi | base | 500m/768Mi · 2 CPU/1,5Gi |
+| Secrets | — | versionados com valores de dev | criados fora do Git (ver abaixo) |
+| Acesso no kind | — | `localhost:8080` e Mailpit `localhost:8025` | `localhost:8081` |
 
-Pré-requisitos: Docker, [kind](https://kind.sigs.k8s.io/) e kubectl.
+## Deploy local (kind)
 
 ```bash
-./k8s/deploy.sh          # cria o cluster (se preciso), builda a imagem e aplica banco + aplicação
-kubectl -n oficina get pods,hpa
-kind delete cluster --name oficina   # remove tudo
+./k8s/deploy.sh                    # overlay dev
+AMBIENTE=prod ./k8s/deploy.sh      # overlay prod
+kubectl -n oficina-dev get pods,svc,hpa
+kind delete cluster --name oficina
 ```
 
-Passo a passo, sem o script:
+Para prod, crie os Secrets antes do primeiro deploy:
 
 ```bash
-kind create cluster --config k8s/kind-config.yaml
-kubectl apply -k k8s/metrics-server
-docker build -t oficina:local -f docker/Dockerfile .
-kind load docker-image oficina:local --name oficina
-kubectl apply -k k8s
-kubectl -n oficina rollout status deployment/oficina
+kubectl create namespace oficina-prod
+kubectl -n oficina-prod create secret generic postgres-credentials \
+  --from-literal=POSTGRES_DB=oficina --from-literal=POSTGRES_USER=oficina --from-literal=POSTGRES_PASSWORD='<senha>'
+kubectl -n oficina-prod create secret generic oficina-secrets \
+  --from-literal=SPRING_DATASOURCE_USERNAME=oficina --from-literal=SPRING_DATASOURCE_PASSWORD='<senha>' \
+  --from-literal=JWT_SECRET='<segredo-longo>' --from-literal=WEBHOOK_ORCAMENTO_TOKEN='<token>'
 ```
+
+## Argo CD
+
+```bash
+kubectl create namespace argocd
+kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl apply -f k8s/argocd/
+```
+
+`oficina-dev` sincroniza sozinho a cada push na `main`; `oficina-prod` é promovido com sync manual (`argocd app sync oficina-prod`) depois de atualizar a tag da imagem em `overlays/prod/kustomization.yaml`.
