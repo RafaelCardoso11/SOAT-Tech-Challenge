@@ -2,7 +2,6 @@ name: CI
 
 on:
   pull_request:
-  # Na main o CI roda como primeira etapa do CI/CD (cd.yml).
   workflow_call:
 
 permissions:
