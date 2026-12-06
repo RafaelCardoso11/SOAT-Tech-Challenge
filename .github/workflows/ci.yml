@@ -1,9 +1,9 @@
 name: CI
 
 on:
-  push:
-    branches: [ main ]
   pull_request:
+  # Na main o CI roda como primeira etapa do CI/CD (cd.yml).
+  workflow_call:
 
 permissions:
   contents: read
