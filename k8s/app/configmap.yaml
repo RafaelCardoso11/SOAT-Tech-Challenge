@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oficina-config
+  labels:
+    app.kubernetes.io/name: oficina
+data:
+  APP_PORT: "8080"
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/oficina
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  NOTIFICACAO_EMAIL_ENABLED: "true"
+  NOTIFICACAO_EMAIL_REMETENTE: oficina@exemplo.com
+  NOTIFICACAO_EMAIL_DESTINATARIO: cliente@exemplo.com
+  ORCAMENTO_VALIDADE_DIAS: "7"
+  JWT_EXPIRATION_MINUTES: "60"
+  JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
