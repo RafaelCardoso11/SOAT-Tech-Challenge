@@ -1,0 +1,75 @@
+@base = http://localhost:8080
+
+### Login
+# @name login
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{ "nomeUsuario": "admin", "senha": "admin@123" }
+
+###
+@token = {{login.response.body.token}}
+
+### Serviço do catálogo
+# @name servico
+POST {{base}}/api/v1/admin/servicos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nome": "Troca de pastilhas", "descricao": "Troca das pastilhas dianteiras", "preco": 150.00 }
+
+### Peça no estoque
+# @name peca
+POST {{base}}/api/v1/admin/estoque/itens
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nome": "Pastilha de freio", "tipo": "PECA", "preco": 100.00, "saldoInicial": 10 }
+
+### Abertura de OS com cliente, veículo, serviços e peças
+# @name os
+POST {{base}}/api/admin/ordens
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "documento": "529.982.247-25", "nome": "Maria Silva", "email": "maria@email.com",
+  "placa": "ABC1D23", "marca": "Fiat", "modelo": "Uno", "ano": 2020, "relato": "Barulho ao frear",
+  "servicos": [ { "servicoId": {{servico.response.body.id}} } ],
+  "pecas": [ { "itemEstoqueId": {{peca.response.body.id}}, "quantidade": 2 } ]
+}
+
+###
+@os = {{os.response.body.id}}
+
+### Consulta pública de status
+GET {{base}}/api/public/ordens/{{os}}
+
+### Diagnóstico
+POST {{base}}/api/admin/ordens/{{os}}/diagnostico/iniciar
+Authorization: Bearer {{token}}
+
+###
+POST {{base}}/api/admin/ordens/{{os}}/diagnostico/finalizar
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "pecaIdentificada": true }
+
+### Orçamento a partir dos itens da abertura
+POST {{base}}/api/admin/ordens/{{os}}/orcamento
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### Aprovação externa pelo webhook
+POST {{base}}/api/webhooks/orcamentos
+X-Webhook-Token: troque-este-token-do-webhook
+Content-Type: application/json
+
+{ "ordemServicoId": {{os}}, "decisao": "APROVADO" }
+
+### Listagem por prioridade (sem finalizadas e entregues)
+GET {{base}}/api/admin/ordens
+Authorization: Bearer {{token}}
