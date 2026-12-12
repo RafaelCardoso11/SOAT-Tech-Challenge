@@ -10,6 +10,18 @@ variable "project" {
   default     = "oficina"
 }
 
+variable "cluster_role_name" {
+  description = "Papel IAM pré-criado no Learner Lab usado pelo control plane do EKS."
+  type        = string
+  default     = "LabRole"
+}
+
+variable "node_role_name" {
+  description = "Papel IAM pré-criado no Learner Lab usado pelos nós do EKS."
+  type        = string
+  default     = "LabRole"
+}
+
 variable "kubernetes_version" {
   description = "Versão do Kubernetes do EKS; null usa a versão padrão da AWS."
   type        = string
@@ -40,6 +52,11 @@ variable "node_max_size" {
 variable "db_instance_class" {
   type    = string
   default = "db.t3.micro"
+}
+
+variable "db_storage_type" {
+  type    = string
+  default = "gp3"
 }
 
 variable "db_engine_version" {

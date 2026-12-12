@@ -10,8 +10,8 @@ output "kubeconfig_command" {
   value = "aws eks update-kubeconfig --region ${var.region} --name ${aws_eks_cluster.this.name}"
 }
 
-output "db_jdbc_url" {
-  value = "jdbc:postgresql://${aws_db_instance.this.address}:${aws_db_instance.this.port}/${var.db_name}"
+output "db_address" {
+  value = aws_db_instance.this.address
 }
 
 output "db_username" {

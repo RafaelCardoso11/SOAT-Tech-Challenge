@@ -2,7 +2,7 @@
 
 Provisiona o cluster **Amazon EKS** e o banco **Amazon RDS PostgreSQL** da Oficina na conta do **AWS Academy Learner Lab**.
 
-> Decisões em aberto: #125 (conta/região/state), #126 (banco), #127 (rede/custo), #128 (imagem/CI), #129 (e-mail/probes). Os valores abaixo seguem as propostas dessas issues.
+> Ainda não aplicado numa conta real. Decisões para o time: #125 (conta/região/state), #126 (banco), #127 (rede/custo) e #128 (CI/CD). Os valores abaixo seguem as propostas dessas issues.
 
 ## Recursos criados
 
@@ -12,7 +12,7 @@ Provisiona o cluster **Amazon EKS** e o banco **Amazon RDS PostgreSQL** da Ofici
 | | 2 subnets públicas | nós do EKS e Load Balancers (`kubernetes.io/role/elb`) |
 | | 2 subnets privadas | RDS, sem rota para a internet |
 | | Internet Gateway + rota pública | sem NAT Gateway, para economizar crédito |
-| `eks.tf` | Cluster EKS `oficina` | papel `LabRole`; acesso por API, com o criador como admin |
+| `eks.tf` | Cluster EKS `oficina` | papel pré-criado do lab (`LabRole` por padrão); acesso por API, com o criador como admin |
 | | Node group gerenciado | `t3.medium`, 2 nós (mín. 1, máx. 3) |
 | | Add-on `metrics-server` | métricas de CPU/memória para o HPA |
 | `rds.tf` | RDS PostgreSQL 16 | `db.t3.micro`, 20 GB gp3, single-AZ, sem acesso público |
@@ -25,43 +25,47 @@ Provisiona o cluster **Amazon EKS** e o banco **Amazon RDS PostgreSQL** da Ofici
 
 ## Pré-requisitos
 
-- Terraform ≥ 1.10, AWS CLI v2 e kubectl.
-- Sessão do Learner Lab iniciada (**Start Lab**). Em **AWS Details → AWS CLI**, copie as credenciais temporárias para `~/.aws/credentials` (perfil `default`). Elas expiram junto com a sessão.
+- Terraform ≥ 1.10, AWS CLI v2, um `kubectl` de versão próxima à do cluster e `bash` (no Windows, Git Bash).
+- Sessão do Learner Lab iniciada (**Start Lab**). Em **AWS Details → AWS CLI**, copie as credenciais temporárias para `~/.aws/credentials` (perfil `default`). Elas expiram junto com a sessão e nunca vão para o Git.
+- Conferir no Readme do lab (**Service usage and other restrictions**) os papéis IAM, tipos de instância e de disco permitidos. Se algo diferir dos padrões, ajuste em `terraform.tfvars`.
 
 ## Como aplicar
 
 ```bash
-cd infra
-cp terraform.tfvars.example terraform.tfvars   # opcional, para mudar tamanhos
-terraform init
-terraform plan
-terraform apply                                # ~15–20 min
+aws sts get-caller-identity                              # confirma as credenciais
+cp infra/terraform.tfvars.example infra/terraform.tfvars # opcional
+terraform -chdir=infra init
+terraform -chdir=infra plan
+terraform -chdir=infra apply                             # ~15–20 min
+./k8s/deploy-aws.sh                                      # ou ./k8s/deploy-aws.sh <sha do commit>
 ```
 
-Conectar o kubectl ao cluster:
+O [`deploy-aws.sh`](../k8s/deploy-aws.sh) liga o Terraform aos manifestos: lê os outputs, configura o `kubectl`, cria o Secret `oficina-secrets` e aplica o overlay `k8s/overlays/aws`, em que o Service `postgres` aponta para o RDS.
+
+## Como acessar
 
 ```bash
-$(terraform output -raw kubeconfig_command)
-kubectl get nodes
+kubectl --context oficina-aws -n oficina-aws port-forward svc/oficina 8080:80
 ```
 
-Gerar o Secret com as credenciais do banco para a aplicação (o nome do Secret e o namespace dependem dos manifestos em `/k8s`):
+Para uma URL pública na demo (Load Balancer, ~US$ 0,025/h):
 
 ```bash
-kubectl create secret generic oficina-db \
-  --from-literal=SPRING_DATASOURCE_URL="$(terraform output -raw db_jdbc_url)" \
-  --from-literal=SPRING_DATASOURCE_USERNAME="$(terraform output -raw db_username)" \
-  --from-literal=SPRING_DATASOURCE_PASSWORD="$(terraform output -raw db_password)"
+kubectl --context oficina-aws -n oficina-aws patch svc oficina -p '{"spec":{"type":"LoadBalancer"}}'
+kubectl --context oficina-aws -n oficina-aws get svc oficina -w
 ```
+
+A URL é HTTP e fica aberta à internet com o usuário de demonstração: use só durante a demo.
 
 ## Como destruir
 
 ```bash
-terraform destroy
+kubectl --context oficina-aws delete namespace oficina-aws
+terraform -chdir=infra destroy
 ```
 
-Antes, apague os Services do tipo `LoadBalancer` (`kubectl delete svc ...`): o Load Balancer criado pelo Kubernetes não é do Terraform e pode impedir a remoção da VPC.
+A ordem importa: o Load Balancer criado pelo Kubernetes não é do Terraform e impede a remoção da VPC. Os dados do RDS são apagados, sem snapshot.
 
 ## State
 
-O state fica **local** (`infra/terraform.tfstate`, fora do Git): só quem aplicou consegue destruir. A migração para S3 está em discussão em #125.
+O state fica **local** (`infra/terraform.tfstate`, fora do Git) e contém a senha do banco: só quem aplicou consegue destruir. A migração para S3 está em discussão em #125.

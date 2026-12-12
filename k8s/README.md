@@ -9,11 +9,13 @@ k8s/
 │   └── database/         PostgreSQL 16 (StatefulSet + Service headless)
 ├── overlays/
 │   ├── dev/              namespace oficina-dev, Secrets de desenvolvimento, HPA 1–4, NodePort 30080 (API) e 30025 (Mailpit)
-│   └── prod/             namespace oficina-prod, imagem do GHCR, HPA 3–10, mais CPU/memória, volume de 10 Gi, NodePort 30081
+│   ├── prod/             namespace oficina-prod, imagem do GHCR, HPA 3–10, mais CPU/memória, volume de 10 Gi, NodePort 30081
+│   └── aws/              namespace oficina-aws, imagem do GHCR, HPA 2–6, banco no RDS em vez do StatefulSet
 ├── argocd/               Application do Argo CD por ambiente (dev com sync automático, prod manual)
 ├── metrics-server/       fonte de CPU/memória do HPA (com --kubelet-insecure-tls para o kind)
 ├── kind-config.yaml      cluster local: 1 control-plane + 2 workers
-└── deploy.sh             sobe o cluster kind e aplica um overlay
+├── deploy.sh             sobe o cluster kind e aplica um overlay
+└── deploy-aws.sh         aplica o overlay aws no EKS criado pelo Terraform
 ```
 
 | Recurso | Base | dev | prod |
@@ -44,6 +46,17 @@ kubectl -n oficina-prod create secret generic oficina-secrets \
   --from-literal=SPRING_DATASOURCE_USERNAME=oficina --from-literal=SPRING_DATASOURCE_PASSWORD='<senha>' \
   --from-literal=JWT_SECRET='<segredo-longo>' --from-literal=WEBHOOK_ORCAMENTO_TOKEN='<token>'
 ```
+
+## Deploy na AWS (EKS + RDS)
+
+Com a infraestrutura criada por [`infra/`](../infra/README.md):
+
+```bash
+./k8s/deploy-aws.sh                # imagem :latest
+./k8s/deploy-aws.sh <sha>          # versão específica publicada pelo CI/CD
+```
+
+O overlay `aws` não deve ser aplicado direto: o endereço do RDS e os Secrets vêm do Terraform, pelo script. O `metrics-server` também vem do Terraform (add-on do EKS), então `k8s/metrics-server` é só para o kind.
 
 ## Argo CD
 
