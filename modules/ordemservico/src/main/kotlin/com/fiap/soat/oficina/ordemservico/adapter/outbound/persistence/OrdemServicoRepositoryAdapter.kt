@@ -1,6 +1,7 @@
 package com.fiap.soat.oficina.ordemservico.adapter.outbound.persistence
 
 import com.fiap.soat.oficina.ordemservico.domain.model.ItemOrcamento
+import com.fiap.soat.oficina.ordemservico.domain.model.ItemSolicitado
 import com.fiap.soat.oficina.ordemservico.domain.model.Orcamento
 import com.fiap.soat.oficina.ordemservico.domain.model.OrdemServico
 import com.fiap.soat.oficina.ordemservico.domain.model.Pagina
@@ -14,7 +15,6 @@ import com.fiap.soat.oficina.shared.domain.vo.Dinheiro
 import com.fiap.soat.oficina.shared.domain.vo.Documento
 import com.fiap.soat.oficina.shared.domain.vo.Placa
 import org.springframework.data.domain.PageRequest
-import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 
@@ -54,6 +54,9 @@ class OrdemServicoRepositoryAdapter(
             }
         }
         // shortcut: histórico append-only — anexa só as transições além das já persistidas; revisar se transições puderem ser editadas/removidas.
+        if (entidade.itensSolicitados.isEmpty()) {
+            entidade.itensSolicitados.addAll(ordemServico.itensSolicitados.map { it.toJpa() })
+        }
         val novas = ordemServico.transicoes.drop(entidade.transicoes.size)
         entidade.transicoes.addAll(
             novas.map { TransicaoStatusJpaEntity(status = it.status.name, momento = it.momento) },
@@ -89,12 +92,8 @@ class OrdemServicoRepositoryAdapter(
 
     @Transactional(readOnly = true)
     override fun listar(status: StatusOS?, pagina: Int, tamanho: Int): Pagina<ResumoOrdemServico> {
-        val ordenacao = PageRequest.of(pagina, tamanho, Sort.by(Sort.Direction.DESC, "id"))
-        val resultado = if (status == null) {
-            springData.findAllBy(ordenacao)
-        } else {
-            springData.findByStatus(status.name, ordenacao)
-        }
+        val filtro = status?.let(::listOf) ?: StatusOS.EM_ANDAMENTO_POR_PRIORIDADE
+        val resultado = springData.listarPorPrioridade(filtro.map { it.name }, PageRequest.of(pagina, tamanho))
         return Pagina(resultado.content.map { it.toResumo() }, pagina, tamanho, resultado.totalElements)
     }
 }
@@ -122,7 +121,19 @@ private fun OrdemServicoJpaEntity.toDomain(): OrdemServico =
         orcamento = orcamento?.toDomain(),
         execucaoIniciadaEm = execucaoIniciadaEm,
         execucaoFinalizadaEm = execucaoFinalizadaEm,
+        itensSolicitados = itensSolicitados.map {
+            ItemSolicitado(TipoItem.valueOf(it.tipo), it.descricao, it.valor, it.servicoId, it.itemEstoqueId, it.quantidade)
+        },
     )
+
+private fun ItemSolicitado.toJpa() = ItemSolicitadoJpaEntity(
+    tipo = tipo.name,
+    descricao = descricao,
+    valor = valor,
+    servicoId = servicoId,
+    itemEstoqueId = itemEstoqueId,
+    quantidade = quantidade,
+)
 
 private fun List<ItemOrcamentoJpaEntity>.diferemDe(itens: List<ItemOrcamento>): Boolean =
     map { listOf(it.tipo, it.descricao, it.valor.stripTrailingZeros(), it.itemEstoqueId, it.quantidade) } !=

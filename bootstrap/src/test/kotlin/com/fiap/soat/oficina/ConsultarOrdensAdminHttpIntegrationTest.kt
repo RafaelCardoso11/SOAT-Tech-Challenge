@@ -98,37 +98,46 @@ class ConsultarOrdensAdminHttpIntegrationTest {
     }
 
     @Test
-    fun `lista as OS paginadas, da mais recente para a mais antiga`() {
-        val primeira = criarOrdem()
-        val segunda = criarOrdem()
+    fun `lista as OS paginadas por prioridade de status e da mais antiga, sem finalizadas`() {
+        val recebida = criarOrdem()
+        val emDiagnostico = criarOrdem()
+        enviar("/api/admin/ordens/$emDiagnostico/diagnostico/iniciar").andExpect { status { isOk() } }
+        val finalizada = criarOrdem()
+        enviar("/api/admin/ordens/$finalizada/diagnostico/iniciar").andExpect { status { isOk() } }
+        enviar("/api/admin/ordens/$finalizada/diagnostico/finalizar", """{ "pecaIdentificada": false }""")
+            .andExpect { status { isOk() } }
+        val emExecucao = criarOrdem()
+        levarAteEmExecucao(emExecucao, criarItemDeEstoque(saldo = 5))
 
-        val resposta = consultar("/api/admin/ordens?size=2").andExpect {
+        consultar("/api/admin/ordens?size=2").andExpect {
             status { isOk() }
             jsonPath("$.conteudo.length()") { value(2) }
             jsonPath("$.pagina") { value(0) }
             jsonPath("$.tamanho") { value(2) }
             jsonPath("$.totalElementos") { exists() }
             jsonPath("$.totalPaginas") { exists() }
-        }.andReturn().response.contentAsString
+        }
+        val resposta = consultar("/api/admin/ordens?size=100").andReturn().response.contentAsString
 
         val numeros = objectMapper.readTree(resposta).get("conteudo").map { it.get("numero").asLong() }
-        assertThat(numeros).containsExactly(segunda, primeira)
+        assertThat(numeros.filter { it in setOf(recebida, emDiagnostico, finalizada, emExecucao) })
+            .containsExactly(emExecucao, emDiagnostico, recebida)
     }
 
     @Test
     fun `cada item da lista traz status, documento, veiculo e relato`() {
         val id = criarOrdem()
+        val item = "$.conteudo[?(@.numero==$id)]"
 
-        consultar("/api/admin/ordens?size=1").andExpect {
+        consultar("/api/admin/ordens?status=RECEBIDA&size=100").andExpect {
             status { isOk() }
-            jsonPath("$.conteudo[0].numero") { value(id) }
-            jsonPath("$.conteudo[0].status") { value("RECEBIDA") }
-            jsonPath("$.conteudo[0].documento") { value("12345678909") }
-            jsonPath("$.conteudo[0].placa") { value("ABC1D23") }
-            jsonPath("$.conteudo[0].marca") { value("Fiat") }
-            jsonPath("$.conteudo[0].modelo") { value("Uno") }
-            jsonPath("$.conteudo[0].ano") { value(2020) }
-            jsonPath("$.conteudo[0].relato") { value("Barulho ao frear") }
+            jsonPath("$item.status") { value("RECEBIDA") }
+            jsonPath("$item.documento") { value("12345678909") }
+            jsonPath("$item.placa") { value("ABC1D23") }
+            jsonPath("$item.marca") { value("Fiat") }
+            jsonPath("$item.modelo") { value("Uno") }
+            jsonPath("$item.ano") { value(2020) }
+            jsonPath("$item.relato") { value("Barulho ao frear") }
         }
     }
 
@@ -156,7 +165,7 @@ class ConsultarOrdensAdminHttpIntegrationTest {
 
         val numero0 = objectMapper.readTree(pagina0).get("conteudo").get(0).get("numero").asLong()
         val numero1 = objectMapper.readTree(pagina1).get("conteudo").get(0).get("numero").asLong()
-        assertThat(numero0).isGreaterThan(numero1)
+        assertThat(numero0).isNotEqualTo(numero1)
     }
 
     @Test

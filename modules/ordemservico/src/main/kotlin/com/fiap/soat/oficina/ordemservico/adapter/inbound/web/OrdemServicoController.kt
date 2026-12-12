@@ -29,6 +29,9 @@ class OrdemServicoController(
                 modelo = request.modelo,
                 ano = request.ano,
                 relato = request.relato,
+                nomeCliente = request.nome,
+                emailCliente = request.email,
+                itens = request.itensSolicitados(),
             ),
         )
         return OrdemServicoCriadaResponse(id, StatusOS.RECEBIDA.name)

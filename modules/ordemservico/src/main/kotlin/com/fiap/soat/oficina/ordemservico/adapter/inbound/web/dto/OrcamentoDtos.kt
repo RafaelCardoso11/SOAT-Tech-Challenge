@@ -5,7 +5,7 @@ import com.fiap.soat.oficina.ordemservico.domain.model.OrdemServico
 import com.fiap.soat.oficina.ordemservico.domain.model.TipoItem
 import java.math.BigDecimal
 
-data class GerarOrcamentoRequest(val itens: List<ItemOrcamentoRequest>) {
+data class GerarOrcamentoRequest(val itens: List<ItemOrcamentoRequest> = emptyList()) {
     fun paraItensSolicitados(): List<ItemSolicitado> = itens.map { it.paraItemSolicitado() }
 }
 

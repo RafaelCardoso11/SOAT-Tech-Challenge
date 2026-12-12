@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Tech Challenge Fase 1: Entrega</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --papel: #edeff1;
+    --ficha: #ffffff;
+    --grafite: #1b2128;
+    --apagado: #5a636d;
+    --linha: #c9ced4;
+    --placa: #0b3c8c;
+    --placa-claro: #e3eaf6;
+    --sinal: #f2c230;
+    --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+    --texto: "Barlow", "Helvetica Neue", Arial, sans-serif;
+    --margem: 15mm;
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; background: var(--papel); color: var(--grafite); font: 400 9.6pt/1.38 var(--texto); }
+  p { margin: 0; }
+  a { color: var(--placa); text-underline-offset: .16em; overflow-wrap: anywhere; }
+
+  .folha { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: var(--papel); display: flex; flex-direction: column; break-after: page; }
+  .folha:last-child { break-after: auto; }
+  .corpo { flex: 1; min-height: 0; padding: 12mm var(--margem) 0; display: flex; flex-direction: column; gap: 6mm; }
+
+  h1, h2, h3 { font-family: var(--display); margin: 0; }
+  h2 { font-size: 21pt; line-height: 1.02; font-weight: 700; }
+  h3 { font-size: 13pt; line-height: 1.1; font-weight: 600; }
+  .bloco { display: flex; flex-direction: column; gap: 3mm; }
+  .bloco > .nota { margin-top: -1mm; }
+  .nota { color: var(--apagado); }
+  .caminho { font-weight: 500; font-size: .96em; background: var(--placa-claro); color: var(--placa); padding: .05em .3em; border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; overflow-wrap: anywhere; }
+
+  table { border-collapse: separate; border-spacing: 0; width: 100%; background: var(--ficha); border: 1.2pt solid var(--grafite); border-radius: 4px; overflow: hidden; }
+  th, td { text-align: left; vertical-align: top; padding: 1.75mm 3mm; border-top: .5pt solid var(--linha); overflow-wrap: anywhere; }
+  thead th { border-top: 0; font-weight: 500; font-size: 8.6pt; color: var(--apagado); }
+  tbody th { font-weight: 600; }
+  tbody tr:first-child > * { border-top: 0; }
+  thead + tbody tr:first-child > * { border-top: .5pt solid var(--linha); }
+
+  .capa { background: var(--placa); color: #fff; padding: 20mm var(--margem) 17mm; display: flex; flex-direction: column; gap: 13mm; }
+  .capa h1 { font-size: 58pt; line-height: .92; font-weight: 700; letter-spacing: -.01em; }
+  .capa .sub { font-size: 15pt; line-height: 1.25; color: #cfdcf2; margin-top: 4mm; }
+  .capa-corpo { padding-top: 10mm; gap: 8mm; font-size: 10.4pt; }
+  .capa-corpo th, .capa-corpo td { padding-block: 2.3mm; }
+
+  .tres-col th:first-child, .tres-col td:first-child { width: 46%; }
+  .dados tbody th { width: 33%; }
+  .largo tbody th { width: 24%; }
+  .largo2 tbody th { width: 38%; }
+
+  .trilho { list-style: none; margin: 1.5mm 0 0; padding: 7mm 0 0; position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2mm; }
+  .trilho::before { content: ""; position: absolute; top: 2.2mm; left: 1mm; right: calc(100% / 6 - 1mm); height: 1.2pt; background: var(--grafite); }
+  .trilho li { position: relative; font: 700 11.5pt/1.05 var(--display); }
+  .trilho li::before { content: ""; position: absolute; top: -7mm; left: 0; width: 4.4mm; height: 4.4mm; border-radius: 50%; background: var(--ficha); border: 1.2pt solid var(--grafite); }
+  .trilho li.final::before { background: var(--sinal); }
+
+  .rodape { margin: 0 var(--margem); padding: 2.4mm 0 5mm; display: flex; justify-content: space-between; color: var(--apagado); font-size: 8.4pt; border-top: .5pt solid var(--linha); }
+  .barra { height: 1.5mm; background: var(--placa); }
+  .avanco-1 { width: 33.34%; } .avanco-2 { width: 66.67%; } .avanco-3 { width: 100%; }
+
+  .compacto { padding-top: 9mm; gap: 4mm; }
+  .compacto .bloco { gap: 2mm; }
+  .compacto th, .compacto td { padding-block: 1.25mm; }
+  .compacto .trilho { margin-top: 1mm; padding-top: 6mm; }
+  .compacto .trilho li::before { top: -6mm; width: 4mm; height: 4mm; }
+  .compacto .trilho::before { top: 2mm; }
+
+  @media screen { body { display: grid; justify-content: center; gap: 8mm; background: #c9ced4; padding: 8mm; } }
+</style>
+</head>
+<body>
+
+<section class="folha">
+  <header class="capa">
+    <div>
+      <h1>Tech Challenge,<br>Fase 1</h1>
+      <p class="sub">Sistema de Gestão de Oficina Mecânica</p>
+    </div>
+  </header>
+  <div class="corpo capa-corpo">
+    <section class="bloco">
+      <h2>1. Identificação da entrega</h2>
+      <table class="dados">
+        <tbody>
+          <tr><th scope="row">Curso</th><td>Pós Tech Software Architecture - 18SOAT</td></tr>
+          <tr><th scope="row">Fase</th><td>1</td></tr>
+          <tr><th scope="row">Número do grupo</th><td>29 (turma 18SOAT)</td></tr>
+          <tr><th scope="row">Linguagem e principais tecnologias</th><td>Kotlin 1.9 e Spring Boot 3.5 (Java 17), PostgreSQL 16 com Flyway, Spring Security com JWT, Swagger/OpenAPI (springdoc), Docker e Docker Compose, JUnit 5, MockK, Testcontainers, Cucumber, Jacoco e Trivy</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="bloco">
+      <h3>Integrantes</h3>
+      <table class="tres-col">
+        <thead><tr><th scope="col">Nome completo</th><th scope="col">RM</th><th scope="col">Usuário no Discord</th></tr></thead>
+        <tbody>
+          <tr><td>Alan Teixeira Fideles</td><td>RM377700</td><td>alanfideles_04219</td></tr>
+          <tr><td>Cairo Augusto De Andrade</td><td>RM377569</td><td>cairo_augusto_andrade</td></tr>
+          <tr><td>André Rafael Cardoso Reis</td><td>RM378751</td><td>rafaelcardoso11</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+  <footer class="rodape"><span>Tech Challenge, Fase 1 | Oficina Mecânica</span><span>Página 1</span></footer>
+  <div class="barra avanco-1"></div>
+</section>
+
+<section class="folha">
+  <div class="corpo">
+    <section class="bloco">
+      <h2>2. Repositório do projeto</h2>
+      <p><strong>Repositório da aplicação:</strong> <a href="https://github.com/RafaelCardoso11/SOAT-Fase-1-Tech-Challenge">https://github.com/RafaelCardoso11/SOAT-Fase-1-Tech-Challenge</a></p>
+      <p>O repositório é público no GitHub, tem a branch main protegida (toda alteração entra por pull request) e contém o README.md, as instruções de execução local, os testes automatizados, a documentação da API por Swagger/OpenAPI e o relatório de análise de vulnerabilidades.</p>
+    </section>
+    <section class="bloco">
+      <h3>Versão entregue</h3>
+      <p class="nota">A avaliação considera exclusivamente a versão abaixo.</p>
+      <table class="largo">
+        <tbody>
+          <tr><th scope="row">Branch</th><td>main</td></tr>
+          <tr><th scope="row">Tag da versão</th><td>v1.0.0</td></tr>
+          <tr><th scope="row">Hash do commit final</th><td>0cbd0d88ac824420359f89fcb1c193ed71c34d28</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="bloco">
+      <h3>Onde encontrar cada item no repositório</h3>
+      <table>
+        <thead><tr><th scope="col" style="width:52%">Item</th><th scope="col">Caminho</th></tr></thead>
+        <tbody>
+          <tr><td>README.md (objetivo, arquitetura, execução, testes, Swagger, banco, autenticação, estrutura)</td><td><span class="caminho">README.md</span></td></tr>
+          <tr><td>Execução local</td><td><span class="caminho">docker/Dockerfile</span> e <span class="caminho">docker/docker-compose.yml</span></td></tr>
+          <tr><td>Documentação da API</td><td>Swagger UI em <span class="caminho">/swagger-ui.html</span> e OpenAPI em <span class="caminho">/v3/api-docs</span></td></tr>
+          <tr><td>Testes automatizados</td><td><span class="caminho">src/test</span> de cada módulo e <span class="caminho">bootstrap/src/test</span></td></tr>
+          <tr><td>Cobertura mínima de 80%</td><td><span class="caminho">./gradlew build</span> (gate do Jacoco)</td></tr>
+          <tr><td>Análise de vulnerabilidades</td><td><span class="caminho">docs/security/trivy-report.txt</span></td></tr>
+          <tr><td>Documentação de arquitetura e diagramas C4</td><td><span class="caminho">docs/arquitetura.md</span> e <span class="caminho">docs/c4/</span></td></tr>
+          <tr><td>Documentação DDD</td><td><span class="caminho">docs/ddd/</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="bloco">
+      <h2>3. Vídeo da entrega</h2>
+      <table class="largo2">
+        <tbody>
+          <tr><th scope="row">Link do vídeo no YouTube (público)</th><td><a href="https://www.youtube.com/watch?v=l6qo31qtMqE">https://www.youtube.com/watch?v=l6qo31qtMqE</a></td></tr>
+          <tr><th scope="row">Duração</th><td>12 min 47 s (limite do enunciado: 15 minutos)</td></tr>
+          <tr><th scope="row">Versão apresentada</th><td>Tag v1.0.0, commit 0cbd0d88ac824420359f89fcb1c193ed71c34d28 (branch main)</td></tr>
+          <tr><th scope="row">Conteúdo</th><td>Proposta, Event Storming no Miro, elementos de DDD, arquitetura e organização do monólito, banco de dados, execução e Swagger, autenticação, fluxo completo da OS com orçamento e e-mail, testes, cobertura e vulnerabilidades</td></tr>
+          <tr><th scope="row">Narração</th><td>Em português, com voz sintética</td></tr>
+        </tbody>
+      </table>
+      <p class="nota">O vídeo permanece público e sem alterações durante todo o período de correção.</p>
+    </section>
+  </div>
+  <footer class="rodape"><span>Tech Challenge, Fase 1 | Oficina Mecânica</span><span>Página 2</span></footer>
+  <div class="barra avanco-2"></div>
+</section>
+
+<section class="folha">
+  <div class="corpo compacto">
+    <section class="bloco">
+      <h2>4. Documentação DDD</h2>
+      <p><strong>Documentação no Miro:</strong> <a href="https://miro.com/app/board/uXjVHq1XvOs=/?share_link_id=344863119386">https://miro.com/app/board/uXjVHq1XvOs=/?share_link_id=344863119386</a></p>
+      <p>O board está aberto para consulta, sem necessidade de solicitar permissão. A documentação também foi exportada e está no repositório:</p>
+      <table>
+        <thead><tr><th scope="col" style="width:33%">Arquivo</th><th scope="col">Conteúdo</th></tr></thead>
+        <tbody>
+          <tr><td><span class="caminho">docs/ddd/event-storming.pdf</span></td><td>Event Storming da criação da OS, do acompanhamento da OS e da gestão de peças e insumos, com atores, comandos, eventos de domínio, políticas e read models</td></tr>
+          <tr><td><span class="caminho">docs/ddd/diagramas.pdf</span></td><td>Mapa de contextos, transições de status da OS e diagramas C4</td></tr>
+          <tr><td><span class="caminho">docs/ddd/linguagem-ubiqua.md</span></td><td>Linguagem ubíqua e glossário dos principais termos do domínio</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="bloco">
+      <h3>Elementos de DDD adotados</h3>
+      <table class="largo">
+        <thead><tr><th scope="col">Elemento</th><th scope="col">Resumo</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Subdomínios</th><td>Principal: Gestão da Ordem de Serviço. Suporte: Cadastro e Estoque. Genérico: Autenticação.</td></tr>
+          <tr><th scope="row">Bounded Contexts</th><td>Ordem de Serviço, Cadastro, Estoque e Autenticação, cada um é um módulo do monólito. O Serviço de Notificação é um sistema externo.</td></tr>
+          <tr><th scope="row">Agregados</th><td>Ordem de Serviço (com Orçamento), Item de Estoque, Reserva, Cliente, Veículo, Serviço e Usuário.</td></tr>
+          <tr><th scope="row">Objetos de valor</th><td>Documento (CPF/CNPJ), Placa, Dinheiro, Quantidade, Item de Orçamento, Veículo (na OS) e Transição de Status.</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="bloco">
+      <h3>Status da OS</h3>
+      <ol class="trilho">
+        <li>Recebida</li>
+        <li>Em diagnóstico</li>
+        <li>Aguardando aprovação</li>
+        <li>Em execução</li>
+        <li>Finalizada</li>
+        <li class="final">Entregue</li>
+      </ol>
+    </section>
+    <section class="bloco">
+      <h3>Relação entre a documentação e o código</h3>
+      <p class="nota">A mesma relação está no Miro, no documento "Documentação e código" do board.</p>
+      <table class="largo2">
+        <thead><tr><th scope="col">Conceito</th><th scope="col">Onde está no código</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Ordem de Serviço, Orçamento e Status da OS</th><td><span class="caminho">modules/ordemservico/.../domain/model/OrdemServico.kt</span>, <span class="caminho">Orcamento.kt</span>, <span class="caminho">StatusOS.kt</span> e <span class="caminho">TransicaoStatus.kt</span></td></tr>
+          <tr><th scope="row">Cliente, Veículo e Serviço</th><td><span class="caminho">modules/cadastro/.../domain/model/</span></td></tr>
+          <tr><th scope="row">CPF/CNPJ, Placa e Dinheiro</th><td><span class="caminho">shared-kernel/.../domain/vo/</span></td></tr>
+          <tr><th scope="row">Autenticação (JWT)</th><td><span class="caminho">modules/autenticacao/</span></td></tr>
+          <tr><th scope="row">Estoque (Item de Estoque e Reserva)</th><td><span class="caminho">modules/estoque/.../domain/model/ItemEstoque.kt</span> e <span class="caminho">Reserva.kt</span></td></tr>
+          <tr><th scope="row">Eventos, comandos e políticas do Event Storming</th><td><span class="caminho">domain/event/</span>, <span class="caminho">domain/port/inbound/*UseCase.kt</span> e <span class="caminho">application/usecase/*Service.kt</span> de cada módulo</td></tr>
+          <tr><th scope="row">Casos de uso UC01 a UC13</th><td>Cenários BDD em <span class="caminho">docs/bdd/*.feature</span> (Cucumber) e specs em <span class="caminho">specs/</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+  <footer class="rodape"><span>Tech Challenge, Fase 1 | Oficina Mecânica</span><span>Página 3</span></footer>
+  <div class="barra avanco-3"></div>
+</section>
+
+</body>
+</html>

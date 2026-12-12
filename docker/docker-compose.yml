@@ -3,6 +3,7 @@
 services:
   postgres:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-oficina}
       POSTGRES_USER: ${POSTGRES_USER:-oficina}
@@ -19,6 +20,7 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.21.8
+    restart: unless-stopped
     ports:
       - "1025:1025"   # SMTP
       - "8025:8025"   # UI web (http://localhost:8025)
@@ -40,6 +42,8 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       NOTIFICACAO_EMAIL_ENABLED: "true"
+      JWT_SECRET: ${JWT_SECRET:-troque-este-segredo-por-uma-chave-bem-longa-e-aleatoria}
+    restart: unless-stopped
     ports:
       - "${APP_PORT:-8080}:8080"
 

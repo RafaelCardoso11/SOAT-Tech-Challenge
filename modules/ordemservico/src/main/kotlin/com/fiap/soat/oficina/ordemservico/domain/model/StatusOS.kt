@@ -7,4 +7,9 @@ enum class StatusOS {
     EM_EXECUCAO,
     FINALIZADA,
     ENTREGUE,
+    ;
+
+    companion object {
+        val EM_ANDAMENTO_POR_PRIORIDADE = listOf(EM_EXECUCAO, AGUARDANDO_APROVACAO, EM_DIAGNOSTICO, RECEBIDA)
+    }
 }

@@ -21,10 +21,15 @@ class OpenApiConfig {
                 .description("MVP de gestão de ordens de serviço, clientes, veículos, serviços e peças."),
         )
         .components(
-            Components().addSecuritySchemes(
-                "bearerAuth",
-                SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT"),
-            ),
+            Components()
+                .addSecuritySchemes(
+                    "bearerAuth",
+                    SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT"),
+                )
+                .addSecuritySchemes(
+                    "webhookToken",
+                    SecurityScheme().type(SecurityScheme.Type.APIKEY).`in`(SecurityScheme.In.HEADER).name("X-Webhook-Token"),
+                ),
         )
 
     // Cobre os controllers de ordemservico, módulo que não depende do springdoc para anotar @SecurityRequirement.
@@ -34,5 +39,12 @@ class OpenApiConfig {
             .flatMap { it.readOperations() }
             .filter { it.security == null }
             .forEach { it.addSecurityItem(SecurityRequirement().addList("bearerAuth")) }
+    }
+
+    @Bean
+    fun tokenNasRotasDeWebhook() = OpenApiCustomizer { api ->
+        api.paths.filterKeys { it.contains("/webhooks/") }.values
+            .flatMap { it.readOperations() }
+            .forEach { it.addSecurityItem(SecurityRequirement().addList("webhookToken")) }
     }
 }

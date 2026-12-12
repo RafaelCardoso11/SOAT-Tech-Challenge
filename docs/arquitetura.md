@@ -172,6 +172,10 @@ UC10) é **e-mail via SMTP**. Em **dev**, um container **Mailpit** no docker-com
 (sem credenciais reais, visualização por UI web); em **prod**, aponta-se para um SMTP real (ex.: AWS SES).
 A integração fica no adapter `ordemservico/adapter/outbound/notificacao/`, atrás de `NotificacaoPort`:
 `NotificacaoPorEmail` (`NOTIFICACAO_EMAIL_ENABLED=true`, ligado no compose; avisa orçamento gerado, rejeitado e expirado e veículo pronto) ou `NotificacaoPortStub` (no-op, padrão local).
+**Fase 2 — aviso de mudança de status:** o decorador `RepositorioQueNotificaStatus` (camada de aplicação)
+envolve o `OrdemServicoRepository` dos casos de uso que mudam status e, quando o status salvo difere do
+anterior, chama `NotificacaoPort.notificarMudancaDeStatus`. Esse aviso é best-effort: falha de SMTP é
+logada no adapter e não desfaz a OS (`specs/notificacao-status/`).
 **Padrão outbox (adiado):** no MVP o envio é síncrono, logo depois de salvar a OS, e uma falha de SMTP
 ainda propaga o erro para a requisição. A tabela *outbox* com envio assíncrono, que isola a transação de
 negócio do SMTP, fica para a evolução (§10).

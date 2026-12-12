@@ -125,7 +125,7 @@ Cenários BDD em [`docs/bdd/`](docs/bdd/), um arquivo `.feature` por caso de uso
 
 Swagger UI: `http://localhost:8080/swagger-ui.html` · OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 
-E-mails enviados em dev (orçamento gerado, rejeitado, expirado e veículo pronto) ficam no Mailpit: `http://localhost:8025`.
+E-mails enviados em dev (orçamento gerado, rejeitado, expirado, veículo pronto e aviso a cada mudança de status da OS) ficam no Mailpit: `http://localhost:8025`.
 
 ## Análise de vulnerabilidades
 
@@ -197,12 +197,13 @@ Rotas administrativas em `/api/admin/ordens`, protegidas por JWT. Especificaçõ
 
 | Operação | Rota |
 |----------|------|
-| Criar OS (UC01) | `POST /api/admin/ordens` |
-| Listar e detalhar OS | `GET /api/admin/ordens` (filtro `?status=` com `RECEBIDA`, `EM_DIAGNOSTICO`, `AGUARDANDO_APROVACAO`, `EM_EXECUCAO`, `FINALIZADA` ou `ENTREGUE`; paginado com `?page=0&size=20`) · `GET /api/admin/ordens/{id}` (orçamento com serviços e peças, execução e histórico de status) |
+| Criar OS (UC01) | `POST /api/admin/ordens` com cliente, veículo e relato; opcionais `nome` e `email` (cadastram o cliente se o documento for novo), `servicos` (`servicoId` ou `descricao` + `valor`) e `pecas` (`itemEstoqueId` + `quantidade`). Os itens ficam na OS e preenchem o orçamento gerado sem `itens` |
+| Listar e detalhar OS | `GET /api/admin/ordens` (sem filtro traz só as OS em andamento, por prioridade `EM_EXECUCAO` > `AGUARDANDO_APROVACAO` > `EM_DIAGNOSTICO` > `RECEBIDA` e, no mesmo status, as mais antigas primeiro; finalizadas e entregues saem da lista, mas continuam no banco e no filtro `?status=` com `RECEBIDA`, `EM_DIAGNOSTICO`, `AGUARDANDO_APROVACAO`, `EM_EXECUCAO`, `FINALIZADA` ou `ENTREGUE`; paginado com `?page=0&size=20`) · `GET /api/admin/ordens/{id}` (orçamento com serviços e peças, execução e histórico de status) |
 | Diagnóstico (UC02) | `POST /api/admin/ordens/{id}/diagnostico/iniciar` · `/inspecao` · `/finalizar` |
 | Gerar orçamento (UC03) | `POST /api/admin/ordens/{id}/orcamento` |
 | Aprovar / rejeitar / revisar (UC05–UC07) | `POST /api/admin/ordens/{id}/orcamento/aprovar` · `/rejeitar` · `/revisar` |
 | Cliente vê, aprova ou rejeita pelo link do e-mail (UC05, UC06) | `GET /api/public/orcamentos/{token}` · `POST …/aprovar` · `POST …/rejeitar` |
+| Decisão do orçamento vinda de sistema externo (UC16) | `POST /api/webhooks/orcamentos` com o cabeçalho `X-Webhook-Token` e o corpo `{"ordemServicoId": 10, "decisao": "APROVADO" \| "RECUSADO", "motivo": "opcional"}`. O segredo vem de `WEBHOOK_ORCAMENTO_TOKEN`; sem ele configurado, o webhook responde 401. Reenviar a mesma decisão não tem efeito |
 | Expirar orçamentos vencidos (UC08) | `POST /api/admin/orcamentos/expirar` |
 | Iniciar / finalizar execução (UC09, UC10) | `POST /api/admin/ordens/{id}/execucao/iniciar` · `/finalizar` com `{"todosAplicados": true}` |
 | Entregar veículo (UC11) | `POST /api/admin/ordens/{id}/entrega` → comprovante |

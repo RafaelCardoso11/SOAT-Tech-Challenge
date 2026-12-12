@@ -2,9 +2,12 @@ package com.fiap.soat.oficina.ordemservico.adapter.outbound.notificacao
 
 import com.fiap.soat.oficina.cadastro.domain.error.RegistroNaoEncontradoException
 import com.fiap.soat.oficina.cadastro.domain.port.inbound.ConsultarClienteUseCase
+import com.fiap.soat.oficina.ordemservico.domain.model.StatusOS
 import com.fiap.soat.oficina.ordemservico.domain.port.outbound.NotificacaoPort
 import com.fiap.soat.oficina.shared.domain.vo.Dinheiro
 import com.fiap.soat.oficina.shared.domain.vo.Documento
+import com.fiap.soat.oficina.shared.domain.vo.Placa
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.mail.SimpleMailMessage
@@ -51,6 +54,17 @@ class NotificacaoPorEmail(
         enviar(emailDoCliente(documento), "Veículo da OS #$ordemServicoId pronto", "O serviço foi concluído; o veículo está pronto para retirada.")
     }
 
+    override fun notificarMudancaDeStatus(ordemServicoId: Long, documento: Documento, placa: Placa, status: StatusOS) {
+        val descricao = descricaoDe(status)
+        runCatching {
+            enviar(
+                emailDoCliente(documento),
+                "OS #$ordemServicoId: $descricao",
+                "A ordem de serviço #$ordemServicoId do veículo ${placa.valor} mudou para o status \"$descricao\".",
+            )
+        }.onFailure { log.warn("Falha ao avisar a mudança de status da OS #{}", ordemServicoId, it) }
+    }
+
     private fun emailDoCliente(documento: Documento): String = try {
         clientes.buscarPorDocumento(documento.valor).email.valor
     } catch (_: RegistroNaoEncontradoException) {
@@ -65,5 +79,18 @@ class NotificacaoPorEmail(
             text = corpo
         }
         mailSender.send(mensagem)
+    }
+
+    private companion object {
+        val log = LoggerFactory.getLogger(NotificacaoPorEmail::class.java)
+
+        fun descricaoDe(status: StatusOS) = when (status) {
+            StatusOS.RECEBIDA -> "Recebida"
+            StatusOS.EM_DIAGNOSTICO -> "Em diagnóstico"
+            StatusOS.AGUARDANDO_APROVACAO -> "Aguardando aprovação"
+            StatusOS.EM_EXECUCAO -> "Em execução"
+            StatusOS.FINALIZADA -> "Finalizada"
+            StatusOS.ENTREGUE -> "Entregue"
+        }
     }
 }
