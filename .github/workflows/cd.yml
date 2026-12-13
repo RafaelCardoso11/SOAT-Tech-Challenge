@@ -55,6 +55,8 @@ jobs:
             ${{ steps.nome.outputs.image }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # Com cache, o apt-get upgrade do estágio runtime ficaria congelado em pacotes antigos.
+          no-cache-filters: runtime
 
   deploy:
     name: Deploy no Kubernetes (kind)
