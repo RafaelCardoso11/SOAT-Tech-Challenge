@@ -1,16 +1,22 @@
-# O Learner Lab não permite criar papéis IAM; cluster e nós usam papéis pré-criados.
-data "aws_iam_role" "cluster" {
-  name = var.cluster_role_name
+# O Learner Lab não permite criar papéis IAM e gera os do EKS com prefixo e sufixo que variam por conta.
+data "aws_iam_roles" "cluster" {
+  name_regex = "LabEksClusterRole"
 }
 
-data "aws_iam_role" "node" {
-  name = var.node_role_name
+data "aws_iam_roles" "node" {
+  name_regex = "LabEksNodeRole"
+}
+
+locals {
+  cluster_role_arn = one(data.aws_iam_roles.cluster.arns)
+  # O Readme do lab cita o papel do cluster também para os nós; o dos nós só é usado se existir.
+  node_role_arn = coalesce(one(data.aws_iam_roles.node.arns), local.cluster_role_arn)
 }
 
 resource "aws_eks_cluster" "this" {
   name     = var.project
   version  = var.kubernetes_version
-  role_arn = data.aws_iam_role.cluster.arn
+  role_arn = local.cluster_role_arn
 
   vpc_config {
     subnet_ids             = aws_subnet.public[*].id
@@ -26,7 +32,7 @@ resource "aws_eks_cluster" "this" {
 resource "aws_eks_node_group" "this" {
   cluster_name    = aws_eks_cluster.this.name
   node_group_name = "${var.project}-nodes"
-  node_role_arn   = data.aws_iam_role.node.arn
+  node_role_arn   = local.node_role_arn
   subnet_ids      = aws_subnet.public[*].id
   instance_types  = [var.node_instance_type]
 

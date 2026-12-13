@@ -12,10 +12,10 @@ Provisiona o cluster **Amazon EKS** e o banco **Amazon RDS PostgreSQL** da Ofici
 | | 2 subnets públicas | nós do EKS e Load Balancers (`kubernetes.io/role/elb`) |
 | | 2 subnets privadas | RDS, sem rota para a internet |
 | | Internet Gateway + rota pública | sem NAT Gateway, para economizar crédito |
-| `eks.tf` | Cluster EKS `oficina` | papel pré-criado do lab (`LabRole` por padrão); acesso por API, com o criador como admin |
+| `eks.tf` | Cluster EKS `oficina` | papel `LabEksClusterRole` do lab, localizado pelo nome; acesso por API, com o criador como admin |
 | | Node group gerenciado | `t3.medium`, 2 nós (mín. 1, máx. 3) |
 | | Add-on `metrics-server` | métricas de CPU/memória para o HPA |
-| `rds.tf` | RDS PostgreSQL 16 | `db.t3.micro`, 20 GB gp3, single-AZ, sem acesso público |
+| `rds.tf` | RDS PostgreSQL 16 | `db.t3.micro`, 20 GB gp2 (único tipo SSD aceito pelo lab no RDS), single-AZ, sem acesso público |
 | | Security group do banco | libera 5432 só a partir do security group do cluster |
 | | Senha do banco | gerada pelo Terraform (`random_password`), output sensível |
 
@@ -27,7 +27,14 @@ Provisiona o cluster **Amazon EKS** e o banco **Amazon RDS PostgreSQL** da Ofici
 
 - Terraform ≥ 1.10, AWS CLI v2, um `kubectl` de versão próxima à do cluster e `bash` (no Windows, Git Bash).
 - Sessão do Learner Lab iniciada (**Start Lab**). Em **AWS Details → AWS CLI**, copie as credenciais temporárias para `~/.aws/credentials` (perfil `default`). Elas expiram junto com a sessão e nunca vão para o Git.
-- Conferir no Readme do lab (**Service usage and other restrictions**) os papéis IAM, tipos de instância e de disco permitidos. Se algo diferir dos padrões, ajuste em `terraform.tfvars`.
+
+## Limites do Learner Lab
+
+Conforme o Readme do lab (versão de 2025-06-24):
+
+- **Instâncias:** EC2 e EKS de nano a large; RDS de nano a medium. No máximo 9 instâncias EC2 ligadas por região: com 20 ou mais, a conta é desativada e tudo é apagado.
+- **Orçamento:** ao estourar, a conta é desativada e tudo é perdido. O saldo mostrado no lab atrasa de 8 a 12 horas.
+- **Fim da sessão:** as instâncias EC2 param e religam sozinhas na sessão seguinte. O RDS pode continuar ligado, e o EKS continua cobrando.
 
 ## Como aplicar
 

@@ -29,7 +29,7 @@ resource "aws_db_instance" "this" {
   instance_class = var.db_instance_class
 
   allocated_storage = 20
-  storage_type      = var.db_storage_type
+  storage_type      = "gp2"
 
   db_name  = var.db_name
   username = var.db_username
