@@ -2,7 +2,7 @@
 
 Provisiona o cluster **Amazon EKS** e o banco **Amazon RDS PostgreSQL** da Oficina na conta do **AWS Academy Learner Lab**.
 
-> Ainda não aplicado numa conta real. Decisões para o time: #125 (conta/região/state), #126 (banco), #127 (rede/custo) e #128 (CI/CD). Os valores abaixo seguem as propostas dessas issues.
+> Aplicado e validado em uma conta do Learner Lab em 2026-12-13. Decisões para o time: #125 (conta/região/state), #126 (banco), #127 (rede/custo) e #128 (CI/CD). Os valores abaixo seguem as propostas dessas issues.
 
 ## Recursos criados
 
@@ -43,7 +43,7 @@ aws sts get-caller-identity                              # confirma as credencia
 cp infra/terraform.tfvars.example infra/terraform.tfvars # opcional
 ./infra/init.sh                                          # cria o bucket do state, se faltar, e roda o init
 terraform -chdir=infra plan
-terraform -chdir=infra apply                             # ~15–20 min
+terraform -chdir=infra apply                             # ~12 min
 ./k8s/deploy-aws.sh                                      # ou ./k8s/deploy-aws.sh <sha do commit>
 ```
 
