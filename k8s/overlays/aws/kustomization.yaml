@@ -1,0 +1,45 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: oficina-aws
+labels:
+  - pairs:
+      app.kubernetes.io/environment: aws
+resources:
+  - namespace.yaml
+  - ../../base
+images:
+  - name: oficina
+    newName: ghcr.io/rafaelcardoso11/soat-tech-challenge
+    newTag: latest
+patches:
+  - target:
+      kind: StatefulSet
+      name: postgres
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata:
+        name: postgres
+  # O nome "postgres" vira um apelido do RDS; o deploy-aws.sh troca o endereço pelo output do Terraform.
+  - target:
+      kind: Service
+      name: postgres
+    patch: |-
+      - op: replace
+        path: /spec
+        value:
+          type: ExternalName
+          externalName: rds-endpoint.invalid
+  - target:
+      kind: Deployment
+      name: oficina
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
+      # Muda junto com a senha do banco, para os pods reiniciarem e lerem o Secret novo.
+      - op: add
+        path: /spec/template/metadata/annotations
+        value:
+          oficina/banco-checksum: checksum-definido-no-deploy
