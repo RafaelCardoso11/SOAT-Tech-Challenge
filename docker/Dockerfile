@@ -17,7 +17,12 @@ COPY . .
 RUN gradle :bootstrap:bootJar --no-daemon
 
 # ---------- Stage 2: runtime ----------
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:17-jre AS runtime
+
+# A imagem base demora a receber as correções de segurança que o Ubuntu já publicou.
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
 
 LABEL org.opencontainers.image.title="oficina" \
       org.opencontainers.image.source="https://github.com/RafaelCardoso11/SOAT-Tech-Challenge"
