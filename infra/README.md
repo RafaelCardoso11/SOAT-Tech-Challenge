@@ -34,7 +34,7 @@ Provisiona o cluster **Amazon EKS** e o banco **Amazon RDS PostgreSQL** da Ofici
 ```bash
 aws sts get-caller-identity                              # confirma as credenciais
 cp infra/terraform.tfvars.example infra/terraform.tfvars # opcional
-terraform -chdir=infra init
+./infra/init.sh                                          # cria o bucket do state, se faltar, e roda o init
 terraform -chdir=infra plan
 terraform -chdir=infra apply                             # ~15–20 min
 ./k8s/deploy-aws.sh                                      # ou ./k8s/deploy-aws.sh <sha do commit>
@@ -68,4 +68,23 @@ A ordem importa: o Load Balancer criado pelo Kubernetes não é do Terraform e i
 
 ## State
 
-O state fica **local** (`infra/terraform.tfstate`, fora do Git) e contém a senha do banco: só quem aplicou consegue destruir. A migração para S3 está em discussão em #125.
+O state fica em um bucket S3 da própria conta, `oficina-tfstate-<id da conta>`, com versionamento, criptografia e trava contra execuções simultâneas. O `init.sh` descobre a conta pelas credenciais em uso, então nada dela vai para o Git; para outro nome, defina `TF_STATE_BUCKET`.
+
+- O state contém a senha do banco: não deixe o bucket público.
+- O `terraform destroy` **não** apaga o bucket, que custa centavos e guarda a memória entre as sessões do lab.
+- O **Reset** do Learner Lab apaga os recursos da conta, inclusive o bucket.
+- Ao trocar de conta AWS, rode o `init.sh` de novo: cada conta tem o próprio state.
+
+A conta é provisoriamente a de um integrante (#125).
+
+## Uso em pipeline
+
+Os comandos são os mesmos, sem interação, com `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` e `AWS_SESSION_TOKEN` no ambiente:
+
+```bash
+./infra/init.sh
+terraform -chdir=infra apply -input=false -auto-approve
+./k8s/deploy-aws.sh <sha do commit>
+```
+
+No GitHub Actions, use `hashicorp/setup-terraform` com `terraform_wrapper: false`, porque o wrapper altera a saída lida pelo `deploy-aws.sh`. As credenciais do lab expiram a cada sessão (#128).

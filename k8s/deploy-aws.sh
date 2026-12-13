@@ -28,15 +28,18 @@ metadata:
   namespace: $NAMESPACE
 type: Opaque
 stringData:
-  SPRING_DATASOURCE_USERNAME: "$DB_USERNAME"
-  SPRING_DATASOURCE_PASSWORD: "$DB_PASSWORD"
   JWT_SECRET: "${JWT_SECRET:-$(openssl rand -hex 32)}"
   WEBHOOK_ORCAMENTO_TOKEN: "${WEBHOOK_ORCAMENTO_TOKEN:-$(openssl rand -hex 16)}"
 YAML
 fi
+# As credenciais do banco são sempre regravadas: elas mudam se o RDS for recriado.
+k -n "$NAMESPACE" patch secret oficina-secrets --type merge -p \
+  "{\"stringData\":{\"SPRING_DATASOURCE_USERNAME\":\"$DB_USERNAME\",\"SPRING_DATASOURCE_PASSWORD\":\"$DB_PASSWORD\"}}"
+DB_CHECKSUM="sha256-$(printf '%s' "$DB_USERNAME:$DB_PASSWORD" | sha256sum | cut -c1-16)"
 
 kubectl kustomize "$ROOT/k8s/overlays/aws" \
   | sed -e "s#rds-endpoint\.invalid#${DB_ADDRESS}#" \
+        -e "s#checksum-definido-no-deploy#${DB_CHECKSUM}#" \
         -e "s#\(image: ghcr.io/rafaelcardoso11/soat-tech-challenge\):.*#\1:${TAG}#" \
   | k apply -f -
 

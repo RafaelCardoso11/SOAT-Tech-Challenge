@@ -38,3 +38,8 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/imagePullPolicy
         value: Always
+      # Muda junto com a senha do banco, para os pods reiniciarem e lerem o Secret novo.
+      - op: add
+        path: /spec/template/metadata/annotations
+        value:
+          oficina/banco-checksum: checksum-definido-no-deploy
