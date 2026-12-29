@@ -30,6 +30,7 @@ import com.fiap.soat.oficina.ordemservico.domain.port.inbound.RealizarDiagnostic
 import com.fiap.soat.oficina.ordemservico.domain.port.inbound.RejeitarOrcamentoUseCase
 import com.fiap.soat.oficina.ordemservico.domain.port.inbound.RevisarOrcamentoUseCase
 import com.fiap.soat.oficina.ordemservico.domain.port.outbound.CatalogoPort
+import com.fiap.soat.oficina.ordemservico.domain.port.outbound.ClientePort
 import com.fiap.soat.oficina.ordemservico.domain.port.outbound.EstoquePort
 import com.fiap.soat.oficina.ordemservico.domain.port.outbound.NotificacaoPort
 import com.fiap.soat.oficina.ordemservico.domain.port.outbound.OrdemServicoRepository
@@ -46,7 +47,10 @@ class OrdemServicoBeanConfig {
         repositorio: OrdemServicoRepository,
         eventos: PublicadorDeEventos,
         notificacao: NotificacaoPort,
-    ): CriarOrdemServicoUseCase = CriarOrdemServicoService(notificando(repositorio, notificacao), eventos)
+        catalogo: CatalogoPort,
+        clientes: ClientePort,
+    ): CriarOrdemServicoUseCase =
+        CriarOrdemServicoService(notificando(repositorio, notificacao), eventos, catalogo, clientes)
 
     @Bean
     fun consultarOrdensUseCase(

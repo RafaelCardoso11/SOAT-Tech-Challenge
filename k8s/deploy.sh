@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+AMBIENTE="${AMBIENTE:-dev}"
+NAMESPACE="oficina-${AMBIENTE}"
 CLUSTER=oficina
 TAG="${1:-local}"
 IMAGE="oficina:${TAG}"
@@ -18,14 +20,12 @@ if [ "${SKIP_BUILD:-0}" != "1" ]; then
 fi
 kind load docker-image "$IMAGE" --name "$CLUSTER"
 
-kubectl apply -f "$ROOT/k8s/namespace.yaml"
-kubectl apply -k "$ROOT/k8s/database"
-kubectl -n oficina rollout status statefulset/postgres --timeout=180s
-
-kubectl kustomize "$ROOT/k8s/app" | sed "s|image: oficina:local|image: ${IMAGE}|" | kubectl apply -f -
-kubectl -n oficina rollout status deployment/mailpit --timeout=120s
-kubectl -n oficina rollout status deployment/oficina --timeout=300s
+kubectl kustomize "$ROOT/k8s/overlays/${AMBIENTE}" \
+  | sed -E "s#image: (oficina|ghcr.io/rafaelcardoso11/soat-tech-challenge):.*#image: ${IMAGE}#" \
+  | kubectl apply -f -
+kubectl -n "$NAMESPACE" rollout status statefulset/postgres --timeout=180s
+kubectl -n "$NAMESPACE" rollout status deployment/mailpit --timeout=120s
+kubectl -n "$NAMESPACE" rollout status deployment/oficina --timeout=300s
 
 kubectl -n kube-system rollout status deployment/metrics-server --timeout=120s
-kubectl -n oficina get pods,svc,hpa
-echo "API: http://localhost:8080/swagger-ui.html · Mailpit: http://localhost:8025"
+kubectl -n "$NAMESPACE" get pods,svc,hpa

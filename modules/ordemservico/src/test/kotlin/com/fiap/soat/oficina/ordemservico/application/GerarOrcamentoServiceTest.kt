@@ -143,4 +143,25 @@ class GerarOrcamentoServiceTest {
 
         assertThatThrownBy { service.gerar(99L, itens) }.isInstanceOf(NoSuchElementException::class.java)
     }
+
+    @Test
+    fun `sem itens no pedido usa os itens solicitados na abertura`() {
+        val ordem = OrdemServico.reconstituir(
+            id = 1L,
+            documento = Documento.of("123.456.789-09"),
+            veiculo = Veiculo(Placa.of("ABC1D23"), "Fiat", "Uno", 2020),
+            relato = "Barulho ao frear",
+            status = StatusOS.EM_DIAGNOSTICO,
+            transicoes = listOf(TransicaoStatus(StatusOS.EM_DIAGNOSTICO, Instant.now())),
+            liberadoParaOrcamento = true,
+            itensSolicitados = listOf(ItemSolicitado(TipoItem.SERVICO, servicoId = 10L)),
+        )
+        every { repositorio.buscarPorId(1L) } returns ordem
+        every { repositorio.salvar(ordem) } returns 1L
+
+        service.gerar(1L, emptyList())
+
+        assertThat(ordem.orcamento!!.itens.single().descricao).isEqualTo("Troca de óleo")
+        assertThat(ordem.orcamento!!.total.valor).isEqualByComparingTo("120.00")
+    }
 }
