@@ -43,6 +43,7 @@ services:
       SMTP_PORT: 1025
       NOTIFICACAO_EMAIL_ENABLED: "true"
       JWT_SECRET: ${JWT_SECRET:-troque-este-segredo-por-uma-chave-bem-longa-e-aleatoria}
+      WEBHOOK_ORCAMENTO_TOKEN: ${WEBHOOK_ORCAMENTO_TOKEN:-troque-este-token-do-webhook}
     restart: unless-stopped
     ports:
       - "${APP_PORT:-8080}:8080"

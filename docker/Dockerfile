@@ -24,6 +24,9 @@ RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/*
 
+# Gerenciador de serviços da imagem base, sem uso aqui e com CVEs na stdlib do Go.
+RUN rm -f /usr/bin/pebble
+
 LABEL org.opencontainers.image.title="oficina" \
       org.opencontainers.image.source="https://github.com/RafaelCardoso11/SOAT-Tech-Challenge"
 
