@@ -21,7 +21,7 @@ flowchart LR
     atendente([Atendente / Mecânico]) -->|JWT| api
     cliente([Cliente]) -->|status, link do orçamento| api
     parceiro([Sistema externo]) -->|X-Webhook-Token| api
-    subgraph api[Monolito modular hexagonal]
+    subgraph api[Monolito modular]
         os[ordemservico<br/>OS, diagnóstico, orçamento]
         cad[cadastro<br/>clientes, veículos, serviços]
         est[estoque<br/>peças, reservas, baixa]
@@ -50,7 +50,7 @@ flowchart TB
     tf[Terraform<br/>state em S3] -->|cria| vpc
     subgraph vpc[VPC, 2 zonas]
         subgraph pub[Subnets públicas]
-            subgraph eks[EKS, 2 a 3 nós]
+            subgraph eks[EKS, 2 nós]
                 ms[metrics-server] -->|métricas| hpa[HPA<br/>2 a 6 pods]
                 svc[Service oficina] --> dep[Deployment oficina]
                 hpa -->|escala| dep
