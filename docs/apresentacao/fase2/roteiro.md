@@ -8,7 +8,7 @@
 | 5:00–7:00 | Terraform e AWS | `infra/`: VPC, EKS e RDS; `terraform -chdir=infra plan` sem mudanças pendentes; cluster e banco no console da AWS; `./k8s/deploy-aws.sh` e os pods em `oficina-aws` |
 | 7:00–8:00 | Deploy local | `./k8s/deploy.sh`; `kubectl -n oficina-dev get pods,svc,hpa`; overlays `dev`, `prod` e `aws` e Applications do Argo CD em `k8s/argocd/` |
 | 8:00–11:30 | APIs | Swagger em `localhost:8080/swagger-ui.html`: login; abertura de OS com cliente, serviços e peças; consulta de status; listagem por prioridade sem finalizadas/entregues; webhook de aprovação com `X-Webhook-Token`; e-mails de mudança de status no Mailpit (`localhost:8025`) |
-| 11:30–14:00 | Escala automática | `./k8s/carga/demonstrar-hpa.sh`: o k6 gera carga, o HPA sobe as réplicas (`get hpa -w`), `kubectl top pods`; ao fim da carga as réplicas voltam |
+| 11:30–14:00 | Escala automática | `./k8s/carga/demonstrar-hpa.sh`: o k6 gera carga, o HPA sobe as réplicas (`get hpa -w`), `kubectl top pods`; o HPA vai de 1 a 4 pods em cerca de 1 min. A redução começa uns 2 min depois da carga: cortar a espera na edição |
 | 14:00–15:00 | Encerramento | Recapitular entregáveis: `/k8s`, `/infra`, pipeline, README e links |
 
 ## Preparação
