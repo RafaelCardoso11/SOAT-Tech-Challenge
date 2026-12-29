@@ -425,7 +425,8 @@ e-mail (`specs/notificacao-email/`), Docker Compose, CI com gate Jacoco e scan T
 - **Peça indisponível** encerra a OS direto, sem a etapa de aviso e revisão prevista no Event Storming.
 - **Tempo médio de execução** usa as datas de início e fim gravadas na OS (`execucao_iniciada_em` e
   `execucao_finalizada_em`), não os eventos.
-- **Sem `CadastroPort`**: a OS guarda documento e veículo como VOs próprios e não consulta o cadastro na abertura.
+- **Sem `CadastroPort` único**: a OS guarda documento e veículo como VOs próprios e fala com o cadastro por duas portas,
+  `ClientePort` e `CatalogoPort` (serviços).
 - **Domain services** não foram necessários; as regras de transição ficam no agregado `OrdemServico`.
 - **ADRs** ficam resumidos no §4, sem arquivos individuais.
 
@@ -433,20 +434,22 @@ e-mail (`specs/notificacao-email/`), Docker Compose, CI com gate Jacoco e scan T
 
 ## 12. Fase 2 — infraestrutura e escalabilidade
 
-### ADR-0011 — Kubernetes local com kind e escala por HPA
-**Decisão:** a aplicação roda em Kubernetes; o cluster de referência é o **kind** (1 control-plane + 2
-workers), local e no runner do GitHub Actions. O `Deployment` não fixa réplicas: o **HPA** decide entre o
+### ADR-0011 — Kubernetes em dois ambientes (kind e EKS) e escala por HPA
+**Decisão:** a aplicação roda em Kubernetes, em dois ambientes com papéis diferentes. O **kind** (1 control-plane + 2
+workers), local e no runner do GitHub Actions, atende o desenvolvimento e o CI/CD. O **EKS** com **RDS**, criado por
+Terraform em `infra/`, é o ambiente de nuvem, ligado para teste e demonstração. Os dois usam a mesma base
+Kustomize. O `Deployment` não fixa réplicas: o **HPA** decide entre o
 mínimo e o máximo do ambiente, por CPU (70%) e memória (85%), com métricas do **metrics-server**. As probes de
 startup, liveness e readiness usam o Actuator (`/actuator/health/**`, liberado no Spring Security).
-**Alternativas:** EKS/GKE — custo e credenciais de nuvem para um MVP acadêmico; minikube — equivalente, mas o
-kind roda igual no CI.
-**Consequências:** +ambiente reproduzível sem custo, +mesmo manifesto local e no CI; −sem balanceador real
-(acesso por NodePort mapeado no host).
+**Alternativas:** só kind — sem custo, mas sem nuvem nem banco gerenciado; só EKS — o CI dependeria das credenciais
+do AWS Academy, que expiram a cada sessão; minikube — equivalente ao kind, que já roda igual no CI.
+**Consequências:** +desenvolvimento e CI sem custo, +mesma base de manifestos na nuvem; −o deploy na AWS é manual;
+−no kind não há balanceador real (acesso por NodePort mapeado no host).
 
 ### ADR-0012 — Kustomize com base e overlays por ambiente, sincronizado por Argo CD
-**Decisão:** `k8s/base` guarda os recursos comuns; `k8s/overlays/dev` e `k8s/overlays/prod` definem
-namespace, imagem, HPA, recursos e Secrets. Uma `Application` do Argo CD por ambiente aponta para o overlay
-(dev com sync automático, prod manual). Secrets de prod ficam fora do Git.
+**Decisão:** `k8s/base` guarda os recursos comuns; `k8s/overlays/dev`, `prod` e `aws` definem
+namespace, imagem, HPA, recursos e Secrets. Uma `Application` do Argo CD aponta para os overlays
+`dev` (sync automático) e `prod` (manual); o `aws` é aplicado pelo `k8s/deploy-aws.sh`, que lê os outputs do Terraform. Secrets de prod ficam fora do Git.
 **Consequências:** +promoção entre ambientes por diff de YAML, +GitOps; −Secrets de prod exigem processo à
 parte (Sealed Secrets/External Secrets na evolução).
 
@@ -454,11 +457,13 @@ parte (Sealed Secrets/External Secrets na evolução).
 **Decisão:** PRs rodam o CI (build, testes, Jacoco). Na `main`, o workflow **CI/CD** reutiliza o CI, publica a
 imagem no **GHCR** (`:sha` e `:latest`), cria um cluster kind no runner, aplica banco e aplicação pelo overlay
 de dev e faz um smoke test.
-**Consequências:** +cada merge prova o deploy de ponta a ponta; −o cluster do CI é efêmero (o ambiente
-persistente é sincronizado pelo Argo CD).
+**Consequências:** +cada merge prova o deploy de ponta a ponta; −o cluster do CI é efêmero, e o
+deploy na AWS é feito à mão com o `k8s/deploy-aws.sh`.
 
 ### Riscos conhecidos
-- **Job agendado em várias réplicas:** a expiração de orçamentos (UC08) roda em todos os pods; precisa de
-  trava distribuída (ex.: ShedLock) para não duplicar avisos.
-- **PostgreSQL no cluster:** adequado ao ambiente local; em produção, banco gerenciado.
+- **PostgreSQL no cluster:** usado nos overlays `dev` e `prod`; na AWS, o banco é o RDS.
+- **RDS em uma única zona:** escolha de custo do ambiente acadêmico; em produção, Multi-AZ.
+
+O job de expiração de orçamentos (UC08) roda em todos os pods, com trava distribuída no banco (ShedLock) para só um
+executar por vez.
 

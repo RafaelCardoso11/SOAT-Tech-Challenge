@@ -10,7 +10,7 @@ Com a demanda maior e a expansão para novas unidades, a oficina precisa de alta
 deploy automatizado. Nesta fase a aplicação da Fase 1 evolui para:
 
 - **Escalar sob demanda**: Kubernetes com Horizontal Pod Autoscaler por CPU e memória
-- **Automatizar provisionamento e deploy**: manifestos Kustomize por ambiente, Argo CD e pipeline de CI/CD
+- **Automatizar provisionamento e deploy**: Terraform para o cluster e o banco na AWS, manifestos Kustomize por ambiente, Argo CD e pipeline de CI/CD
 - **Manter a qualidade**: arquitetura hexagonal, SDD + BDD e testes automatizados com gate de cobertura
 - **Novas APIs**: abertura de OS com cliente, serviços e peças; listagem por prioridade; webhook de aprovação do orçamento; aviso de mudança de status por e-mail
 
@@ -21,7 +21,7 @@ flowchart LR
     atendente([Atendente / Mecânico]) -->|JWT| api
     cliente([Cliente]) -->|status, link do orçamento| api
     parceiro([Sistema externo]) -->|X-Webhook-Token| api
-    subgraph api[Aplicação Spring Boot — monolito modular hexagonal]
+    subgraph api[Monolito modular hexagonal]
         os[ordemservico<br/>OS, diagnóstico, orçamento]
         cad[cadastro<br/>clientes, veículos, serviços]
         est[estoque<br/>peças, reservas, baixa]
@@ -36,11 +36,44 @@ flowchart LR
 
 ### Infraestrutura provisionada
 
+São dois ambientes com a mesma base de manifestos:
+
+| Ambiente | Cluster | Banco | Para quê |
+|---|---|---|---|
+| **AWS** | EKS, criado pelo Terraform | RDS PostgreSQL 16, criado pelo Terraform | Nuvem, ligada para teste e demonstração |
+| **kind** | Local ou no runner do GitHub Actions | PostgreSQL no cluster (StatefulSet) | Desenvolvimento e CI/CD, sem custo |
+
+**AWS (Terraform em [`infra/`](infra/README.md))**
+
 ```mermaid
 flowchart TB
-    subgraph kind[Cluster Kubernetes kind 'oficina' — 1 control-plane + 2 workers]
+    tf[Terraform<br/>state em S3] -->|cria| vpc
+    subgraph vpc[VPC, 2 zonas]
+        subgraph pub[Subnets públicas]
+            subgraph eks[EKS, 2 a 3 nós]
+                ms[metrics-server] -->|métricas| hpa[HPA<br/>2 a 6 pods]
+                svc[Service oficina] --> dep[Deployment oficina]
+                hpa -->|escala| dep
+                dep --> cfg[ConfigMap e Secrets]
+                dep --> mp[Mailpit]
+            end
+        end
+        subgraph priv[Subnets privadas]
+            rds[(RDS PostgreSQL 16<br/>db.t3.micro)]
+        end
+    end
+    ghcr[Imagem no GHCR] --> dep
+    dep -->|5432, só a partir do cluster| rds
+    usuario([Usuário]) -->|port-forward ou Load Balancer| svc
+```
+
+**kind (desenvolvimento e CI)**
+
+```mermaid
+flowchart TB
+    subgraph kind[Cluster kind, 3 nós]
         ms[metrics-server]
-        subgraph ns[namespace oficina-dev / oficina-prod]
+        subgraph ns[oficina-dev / oficina-prod]
             svc[Service oficina<br/>NodePort 30080 / 30081] --> dep
             hpa[HPA<br/>CPU 70% · memória 85%] -->|escala| dep[Deployment oficina<br/>probes do Actuator]
             dep --> cm[ConfigMap oficina-config]
@@ -65,6 +98,8 @@ flowchart LR
     db --> app[Aplicação<br/>kustomize overlay dev]
     app --> smoke[Smoke test<br/>health, login, listagem]
     img -.->|tag em overlays/prod| argo[Argo CD<br/>sync manual de prod]
+    tf[Terraform<br/>EKS + RDS] --> aws[deploy-aws.sh<br/>overlay aws, manual]
+    img -.->|:sha| aws
 ```
 
 ### Deploy em Kubernetes
@@ -81,6 +116,28 @@ kind delete cluster --name oficina
 
 Estrutura dos manifestos, diferenças entre ambientes e uso com Argo CD: [`k8s/README.md`](k8s/README.md).
 
+### Provisionamento com Terraform (AWS)
+
+Cria a VPC, o cluster EKS com node group e metrics-server e o RDS PostgreSQL. Pré-requisitos: Terraform ≥ 1.10, AWS CLI v2,
+kubectl e uma sessão ativa do AWS Academy Learner Lab com as credenciais em `~/.aws/credentials`.
+
+```bash
+./infra/init.sh                          # cria o bucket do state, se faltar, e roda o init
+terraform -chdir=infra plan
+terraform -chdir=infra apply             # ~12 min
+./k8s/deploy-aws.sh                      # aplica o overlay aws, com o endereço e a senha do RDS
+kubectl --context oficina-aws -n oficina-aws port-forward svc/oficina 8080:80
+```
+
+Ao terminar, destrua o ambiente, porque o EKS cobra mesmo com o lab parado:
+
+```bash
+kubectl --context oficina-aws delete namespace oficina-aws
+terraform -chdir=infra destroy
+```
+
+Recursos criados, custos, limites do lab e state: [`infra/README.md`](infra/README.md).
+
 ### Pipeline de CI/CD
 
 | Workflow | Quando | Etapas |
@@ -88,6 +145,10 @@ Estrutura dos manifestos, diferenças entre ambientes e uso com Argo CD: [`k8s/R
 | [`ci.yml`](.github/workflows/ci.yml) | Pull requests | Build, testes unitários, integração (Testcontainers) e BDD, gate Jacoco |
 | [`cd.yml`](.github/workflows/cd.yml) | Push na `main` | CI → imagem no GHCR → cluster kind → banco → aplicação → smoke test → estado do HPA |
 | [`security.yml`](.github/workflows/security.yml) | Push na `main` e semanal | Trivy na imagem |
+
+O deploy automático usa um cluster kind criado no runner: cada push na `main` aplica o banco e os manifestos e testa a API.
+O deploy na AWS é manual porque as credenciais do Learner Lab expiram a cada sessão e o lab não permite criar o papel IAM
+que o GitHub usaria no lugar delas (OIDC). A imagem é a mesma, publicada no GHCR pela pipeline.
 
 ### Collection das APIs
 
@@ -172,7 +233,8 @@ Diagramas C4 em [`docs/c4/`](docs/c4/) (Mermaid, importáveis no Miro):
 - JUnit 5, MockK, AssertJ, Testcontainers, Cucumber-JVM e Jacoco
 - Docker e Docker Compose (app + PostgreSQL + Mailpit)
 - Trivy (scan de vulnerabilidades) e GitHub Actions
-- Kubernetes (kind), Kustomize, HPA, metrics-server e Argo CD
+- Terraform, Amazon EKS e Amazon RDS (AWS Academy)
+- Kubernetes (EKS e kind), Kustomize, HPA, metrics-server e Argo CD
 - GitHub Container Registry (GHCR) e k6 (teste de carga)
 
 ## Banco de dados
@@ -410,7 +472,8 @@ curl -X POST http://localhost:8080/api/v1/admin/estoque/ordens/7/reservas \
 ├── specs/          # Spec-Driven Development: spec/plan/tasks por feature
 ├── docs/           # arquitetura.md, apresentacao/ (roteiro, slides e demo do vídeo), bdd/, c4/, ddd/, security/ e enunciados/ (enunciado de cada fase)
 ├── docker/         # Dockerfile e docker-compose
-├── k8s/            # Kustomize: base, overlays dev/prod, Applications do Argo CD, metrics-server, carga (k6) e deploy.sh
+├── infra/          # Terraform: VPC, EKS e RDS na AWS
+├── k8s/            # Kustomize: base, overlays dev/prod/aws, Applications do Argo CD, metrics-server, carga (k6) e scripts de deploy
 ├── .github/        # workflows de CI, CI/CD e segurança
 └── README.md
 ```
