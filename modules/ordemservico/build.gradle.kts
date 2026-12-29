@@ -24,6 +24,7 @@ dependencies {
     implementation(libs.spring.boot.starter.web)
     implementation(libs.spring.boot.starter.data.jpa)
     implementation(libs.spring.boot.starter.mail)
+    implementation(libs.shedlock.spring)
 
     testImplementation(libs.bundles.testing)
     testImplementation(libs.spring.boot.starter.test)

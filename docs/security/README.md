@@ -19,6 +19,10 @@ ficam em `gradle/libs.versions.toml` e valem para todos os módulos (`build.grad
 
 Ao subir o Spring Boot, confira se o BOM novo já traz versões iguais ou maiores; se sim, remova a sobrescrita.
 
+Os pacotes do Ubuntu da imagem base são atualizados no `docker/Dockerfile` (`apt-get upgrade`), porque a
+`eclipse-temurin` pode demorar a ser republicada com as correções (caso da CVE-2026-136270, na `glibc`). No CD, esse
+estágio é montado sem cache (`no-cache-filters`), para cada publicação buscar as correções disponíveis.
+
 ## Riscos aceitos
 
 As duas CVEs estão no `spring-webmvc` 6.2.19, a última versão aberta da linha 6.2. A correção só existe
