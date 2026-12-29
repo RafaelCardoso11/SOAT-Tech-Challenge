@@ -1,10 +1,166 @@
 # Sistema de Gestão de Oficina Mecânica
 
-[![CI](https://github.com/RafaelCardoso11/SOAT-Fase-1-Tech-Challenge/actions/workflows/ci.yml/badge.svg)](https://github.com/RafaelCardoso11/SOAT-Fase-1-Tech-Challenge/actions/workflows/ci.yml)
+[![CI/CD](https://github.com/RafaelCardoso11/SOAT-Tech-Challenge/actions/workflows/cd.yml/badge.svg)](https://github.com/RafaelCardoso11/SOAT-Tech-Challenge/actions/workflows/cd.yml)
 
-Tech Challenge — Fase 1 (FIAP SOAT)
+Tech Challenge — Fases 1 e 2 (FIAP SOAT)
 
-## Objetivo
+## Fase 2 — escalabilidade e automação
+
+Com a demanda maior e a expansão para novas unidades, a oficina precisa de alta disponibilidade e de
+deploy automatizado. Nesta fase a aplicação da Fase 1 evolui para:
+
+- **Escalar sob demanda**: Kubernetes com Horizontal Pod Autoscaler por CPU e memória
+- **Automatizar provisionamento e deploy**: Terraform para o cluster e o banco na AWS, manifestos Kustomize por ambiente, Argo CD e pipeline de CI/CD
+- **Manter a qualidade**: arquitetura hexagonal, SDD + BDD e testes automatizados com gate de cobertura
+- **Novas APIs**: abertura de OS com cliente, serviços e peças; listagem por prioridade; webhook de aprovação do orçamento; aviso de mudança de status por e-mail
+
+### Componentes da aplicação
+
+```mermaid
+flowchart LR
+    atendente([Atendente / Mecânico]) -->|JWT| api
+    cliente([Cliente]) -->|status, link do orçamento| api
+    parceiro([Sistema externo]) -->|X-Webhook-Token| api
+    subgraph api[Monolito modular]
+        os[ordemservico<br/>OS, diagnóstico, orçamento]
+        cad[cadastro<br/>clientes, veículos, serviços]
+        est[estoque<br/>peças, reservas, baixa]
+        aut[autenticacao<br/>JWT]
+        os -->|portas| cad
+        os -->|portas| est
+    end
+    api -->|JDBC, schema por módulo| pg[(PostgreSQL 16)]
+    api -->|SMTP| mail[Mailpit / SMTP]
+    mail -.->|e-mail de status e orçamento| cliente
+```
+
+### Infraestrutura provisionada
+
+São dois ambientes com a mesma base de manifestos:
+
+| Ambiente | Cluster | Banco | Para quê |
+|---|---|---|---|
+| **AWS** | EKS, criado pelo Terraform | RDS PostgreSQL 16, criado pelo Terraform | Nuvem, ligada para teste e demonstração |
+| **kind** | Local ou no runner do GitHub Actions | PostgreSQL no cluster (StatefulSet) | Desenvolvimento e CI/CD, sem custo |
+
+**AWS (Terraform em [`infra/`](infra/README.md))**
+
+```mermaid
+flowchart TB
+    tf[Terraform<br/>state em S3] -->|cria| vpc
+    subgraph vpc[VPC, 2 zonas]
+        subgraph pub[Subnets públicas]
+            subgraph eks[EKS, 2 nós]
+                ms[metrics-server] -->|métricas| hpa[HPA<br/>2 a 6 pods]
+                svc[Service oficina] --> dep[Deployment oficina]
+                hpa -->|escala| dep
+                dep --> cfg[ConfigMap e Secrets]
+                dep --> mp[Mailpit]
+            end
+        end
+        subgraph priv[Subnets privadas]
+            rds[(RDS PostgreSQL 16<br/>db.t3.micro)]
+        end
+    end
+    ghcr[Imagem no GHCR] --> dep
+    dep -->|5432, só a partir do cluster| rds
+    usuario([Usuário]) -->|port-forward ou Load Balancer| svc
+```
+
+**kind (desenvolvimento e CI)**
+
+```mermaid
+flowchart TB
+    subgraph kind[Cluster kind, 3 nós]
+        ms[metrics-server]
+        subgraph ns[oficina-dev / oficina-prod]
+            svc[Service oficina<br/>NodePort 30080 / 30081] --> dep
+            hpa[HPA<br/>CPU 70% · memória 85%] -->|escala| dep[Deployment oficina<br/>probes do Actuator]
+            dep --> cm[ConfigMap oficina-config]
+            dep --> sec[Secrets<br/>banco, JWT, token do webhook]
+            dep --> pgsvc[Service postgres] --> sts[StatefulSet postgres<br/>volume persistente]
+            dep --> mp[Mailpit]
+        end
+        ms -->|métricas| hpa
+        argo[Argo CD<br/>Applications dev e prod] -.->|sync de k8s/overlays| ns
+    end
+    usuario([localhost:8080]) --> svc
+```
+
+### Fluxo de deploy
+
+```mermaid
+flowchart LR
+    dev([push na main]) --> ci[CI<br/>build, testes, Jacoco ≥ 80%]
+    ci --> img[Imagem Docker<br/>push no GHCR :sha e :latest]
+    img --> k8s[Deploy<br/>cluster kind no runner]
+    k8s --> db[Banco<br/>StatefulSet postgres]
+    db --> app[Aplicação<br/>kustomize overlay dev]
+    app --> smoke[Smoke test<br/>health, login, listagem]
+    img -.->|tag em overlays/prod| argo[Argo CD<br/>sync manual de prod]
+    tf[Terraform<br/>EKS + RDS] --> aws[deploy-aws.sh<br/>overlay aws, manual]
+    img -.->|:sha| aws
+```
+
+### Deploy em Kubernetes
+
+Pré-requisitos: Docker, [kind](https://kind.sigs.k8s.io/) e kubectl.
+
+```bash
+./k8s/deploy.sh                          # cluster kind + metrics-server + banco + aplicação (overlay dev)
+kubectl -n oficina-dev get pods,svc,hpa
+curl http://localhost:8080/actuator/health/readiness
+./k8s/carga/demonstrar-hpa.sh            # carga com k6 e acompanhamento do HPA
+kind delete cluster --name oficina
+```
+
+Estrutura dos manifestos, diferenças entre ambientes e uso com Argo CD: [`k8s/README.md`](k8s/README.md).
+
+### Provisionamento com Terraform (AWS)
+
+Cria a VPC, o cluster EKS com node group e metrics-server e o RDS PostgreSQL. Pré-requisitos: Terraform ≥ 1.10, AWS CLI v2,
+kubectl e uma sessão ativa do AWS Academy Learner Lab com as credenciais em `~/.aws/credentials`.
+
+```bash
+./infra/init.sh                          # cria o bucket do state, se faltar, e roda o init
+terraform -chdir=infra plan
+terraform -chdir=infra apply             # ~12 min
+./k8s/deploy-aws.sh                      # aplica o overlay aws, com o endereço e a senha do RDS
+kubectl --context oficina-aws -n oficina-aws port-forward svc/oficina 8080:80
+```
+
+Ao terminar, destrua o ambiente, porque o EKS cobra mesmo com o lab parado:
+
+```bash
+kubectl --context oficina-aws delete namespace oficina-aws
+terraform -chdir=infra destroy
+```
+
+Recursos criados, custos, limites do lab e state: [`infra/README.md`](infra/README.md).
+
+### Pipeline de CI/CD
+
+| Workflow | Quando | Etapas |
+|---|---|---|
+| [`ci.yml`](.github/workflows/ci.yml) | Pull requests | Build, testes unitários, integração (Testcontainers) e BDD, gate Jacoco |
+| [`cd.yml`](.github/workflows/cd.yml) | Push na `main` | CI → imagem no GHCR → cluster kind → banco → aplicação → smoke test → estado do HPA |
+| [`security.yml`](.github/workflows/security.yml) | Push na `main` e semanal | Trivy na imagem |
+
+O deploy automático usa um cluster kind criado no runner: cada push na `main` aplica o banco e os manifestos e testa a API.
+O deploy na AWS é manual porque as credenciais do Learner Lab expiram a cada sessão e o lab não permite criar o papel IAM
+que o GitHub usaria no lugar delas (OIDC). A imagem é a mesma, publicada no GHCR pela pipeline.
+
+### Collection das APIs
+
+- Swagger UI: `http://localhost:8080/swagger-ui.html` · OpenAPI: `http://localhost:8080/v3/api-docs`
+- OpenAPI versionado (importável no Postman e no Insomnia): [`docs/api/openapi.json`](docs/api/openapi.json)
+- Requisições da demonstração (REST Client do VS Code / IntelliJ HTTP Client): [`docs/apresentacao/fase2/demo.http`](docs/apresentacao/fase2/demo.http)
+
+### Vídeo da Fase 2
+
+Roteiro em [`docs/apresentacao/fase2/roteiro.md`](docs/apresentacao/fase2/roteiro.md). Link do vídeo: _a publicar_.
+
+## Objetivo (Fase 1)
 
 Substituir o controle manual (anotações e planilhas) de uma oficina mecânica de médio porte por um sistema que organize o atendimento, o diagnóstico, o orçamento, a execução e a entrega dos veículos, com controle de peças e acompanhamento do status da Ordem de Serviço (OS).
 
@@ -40,6 +196,9 @@ A OS também vai direto para `Finalizada` (encerrada) quando a peça não é ide
 | UC11 | Entregar Veículo | ✅ |
 | UC12 | Consultar Status | ✅ |
 | UC13 | Tempo Médio de Execução | ✅ |
+| UC14 | Listar OS por prioridade (Fase 2) | ✅ |
+| UC15 | Notificar mudança de status por e-mail (Fase 2) | ✅ |
+| UC16 | Receber decisão do orçamento por webhook (Fase 2) | ✅ |
 
 ## Arquitetura
 
@@ -74,6 +233,9 @@ Diagramas C4 em [`docs/c4/`](docs/c4/) (Mermaid, importáveis no Miro):
 - JUnit 5, MockK, AssertJ, Testcontainers, Cucumber-JVM e Jacoco
 - Docker e Docker Compose (app + PostgreSQL + Mailpit)
 - Trivy (scan de vulnerabilidades) e GitHub Actions
+- Terraform, Amazon EKS e Amazon RDS (AWS Academy)
+- Kubernetes (EKS e kind), Kustomize, HPA, metrics-server e Argo CD
+- GitHub Container Registry (GHCR) e k6 (teste de carga)
 
 ## Banco de dados
 
@@ -119,7 +281,7 @@ e `http://localhost:8080/actuator/health` → `{"status":"UP"}`.
 
 Roda testes unitários e de integração e aplica o gate de cobertura (Jacoco ≥ 80% nos módulos de domínio). Os testes de integração usam Testcontainers e sobem um PostgreSQL efêmero — exigem Docker em execução (são pulados automaticamente quando o Docker não está disponível).
 
-Cenários BDD em [`docs/bdd/`](docs/bdd/), um arquivo `.feature` por caso de uso (UC01 a UC13). O Cucumber roda no `bootstrap` só os cenários com a tag `@implementado`.
+Cenários BDD em [`docs/bdd/`](docs/bdd/), um arquivo `.feature` por caso de uso (UC01 a UC16). O Cucumber roda no `bootstrap` os cenários `@implementado` (com mocks) e, numa suíte separada, os `@integracao` (contexto Spring e PostgreSQL via Testcontainers).
 
 ## Documentação da API
 
@@ -310,6 +472,9 @@ curl -X POST http://localhost:8080/api/v1/admin/estoque/ordens/7/reservas \
 ├── specs/          # Spec-Driven Development: spec/plan/tasks por feature
 ├── docs/           # arquitetura.md, apresentacao/ (roteiro, slides e demo do vídeo), bdd/, c4/, ddd/, security/ e enunciados/ (enunciado de cada fase)
 ├── docker/         # Dockerfile e docker-compose
+├── infra/          # Terraform: VPC, EKS e RDS na AWS
+├── k8s/            # Kustomize: base, overlays dev/prod/aws, Applications do Argo CD, metrics-server, carga (k6) e scripts de deploy
+├── .github/        # workflows de CI, CI/CD e segurança
 └── README.md
 ```
 
@@ -324,6 +489,6 @@ Board do Event Storming no Miro: [Tech01](https://miro.com/app/board/uXjVHq1XvOs
 
 Os PDFs são gerados das fontes `.md` com `python3 docs/ddd/fontes/gerar-pdfs.py` (Google Chrome).
 
-## Vídeo da entrega
+## Vídeo da entrega (Fase 1)
 
 https://www.youtube.com/watch?v=l6qo31qtMqE

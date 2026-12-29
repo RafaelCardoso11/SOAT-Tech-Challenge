@@ -1,0 +1,3861 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API da Oficina Mec\u00e2nica",
+    "description": "MVP de gest\u00e3o de ordens de servi\u00e7o, clientes, ve\u00edculos, servi\u00e7os e pe\u00e7as.",
+    "version": "v1"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Generated server url"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Estoque - reservas",
+      "description": "Reserva, libera\u00e7\u00e3o e baixa de pe\u00e7as para uma OS"
+    },
+    {
+      "name": "Ve\u00edculos",
+      "description": "Cadastro de ve\u00edculos"
+    },
+    {
+      "name": "Estoque - itens",
+      "description": "Pe\u00e7as e insumos, saldo e entrada de estoque"
+    },
+    {
+      "name": "Servi\u00e7os",
+      "description": "Cat\u00e1logo de servi\u00e7os da oficina"
+    },
+    {
+      "name": "Clientes",
+      "description": "Cadastro de clientes"
+    }
+  ],
+  "paths": {
+    "/api/v1/admin/veiculos/{id}": {
+      "get": {
+        "tags": [
+          "Ve\u00edculos"
+        ],
+        "summary": "Detalha um ve\u00edculo pelo identificador",
+        "operationId": "buscarPorId",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "ativo",
+            "in": "query",
+            "description": "true trata ve\u00edculo inativo como n\u00e3o encontrado",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Ve\u00edculo ou cliente n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Placa duplicada, ve\u00edculo inativo ou cliente inativo",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Ve\u00edculos"
+        ],
+        "summary": "Altera marca, modelo, ano e dono de um ve\u00edculo ativo",
+        "operationId": "alterar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VeiculoAlteracaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Ve\u00edculo ou cliente n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Placa duplicada, ve\u00edculo inativo ou cliente inativo",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/servicos/{id}": {
+      "get": {
+        "tags": [
+          "Servi\u00e7os"
+        ],
+        "summary": "Detalha um servi\u00e7o pelo identificador",
+        "operationId": "buscarPorId_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "ativo",
+            "in": "query",
+            "description": "true trata servi\u00e7o inativo como n\u00e3o encontrado",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Servi\u00e7o n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nome duplicado ou servi\u00e7o inativo",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Servi\u00e7os"
+        ],
+        "summary": "Altera nome, descri\u00e7\u00e3o e pre\u00e7o de um servi\u00e7o ativo",
+        "operationId": "alterar_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServicoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Servi\u00e7o n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nome duplicado ou servi\u00e7o inativo",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/estoque/itens/{id}": {
+      "get": {
+        "tags": [
+          "Estoque - itens"
+        ],
+        "summary": "Detalha um item com saldo, reservado e dispon\u00edvel",
+        "operationId": "buscarPorId_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "ativo",
+            "in": "query",
+            "description": "true trata item inativo como n\u00e3o encontrado",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Item de estoque n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nome duplicado, item inativo ou com reservas ativas",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Estoque - itens"
+        ],
+        "summary": "Altera nome, descri\u00e7\u00e3o, tipo e pre\u00e7o de um item ativo",
+        "operationId": "alterar_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemEstoqueAlteracaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Item de estoque n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nome duplicado, item inativo ou com reservas ativas",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/clientes/{id}": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Detalha um cliente pelo identificador",
+        "operationId": "buscarPorId_3",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "ativo",
+            "in": "query",
+            "description": "true trata cliente inativo como n\u00e3o encontrado",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Cliente n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Documento duplicado, cliente inativo ou com ve\u00edculos ativos",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Altera nome e e-mail de um cliente ativo",
+        "operationId": "alterar_3",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClienteAlteracaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Cliente n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Documento duplicado, cliente inativo ou com ve\u00edculos ativos",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/webhooks/orcamentos": {
+      "post": {
+        "tags": [
+          "webhook-orcamento-controller"
+        ],
+        "operationId": "receber",
+        "parameters": [
+          {
+            "name": "X-Webhook-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisaoOrcamentoWebhookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "webhookToken": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/veiculos": {
+      "get": {
+        "tags": [
+          "Ve\u00edculos"
+        ],
+        "summary": "Lista os ve\u00edculos, com filtros opcionais de cliente e de ativos/inativos",
+        "operationId": "listar",
+        "parameters": [
+          {
+            "name": "ativo",
+            "in": "query",
+            "description": "true lista s\u00f3 ativos; false s\u00f3 inativos; omitido lista todos",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "clienteId",
+            "in": "query",
+            "description": "Restringe aos ve\u00edculos deste cliente",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Ve\u00edculo ou cliente n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Placa duplicada, ve\u00edculo inativo ou cliente inativo",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Ve\u00edculos"
+        ],
+        "summary": "Cadastra um ve\u00edculo para um cliente ativo",
+        "operationId": "cadastrar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VeiculoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Ve\u00edculo ou cliente n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Placa duplicada, ve\u00edculo inativo ou cliente inativo",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/veiculos/{id}/inativar": {
+      "post": {
+        "tags": [
+          "Ve\u00edculos"
+        ],
+        "summary": "Inativa um ve\u00edculo (idempotente)",
+        "operationId": "inativar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Ve\u00edculo ou cliente n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Placa duplicada, ve\u00edculo inativo ou cliente inativo",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/servicos": {
+      "get": {
+        "tags": [
+          "Servi\u00e7os"
+        ],
+        "summary": "Lista os servi\u00e7os, com filtro opcional de ativos/inativos",
+        "operationId": "listar_1",
+        "parameters": [
+          {
+            "name": "ativo",
+            "in": "query",
+            "description": "true lista s\u00f3 ativos; false s\u00f3 inativos; omitido lista todos",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Servi\u00e7o n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nome duplicado ou servi\u00e7o inativo",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Servi\u00e7os"
+        ],
+        "summary": "Cadastra um servi\u00e7o no cat\u00e1logo",
+        "operationId": "cadastrar_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServicoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Servi\u00e7o n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nome duplicado ou servi\u00e7o inativo",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/servicos/{id}/inativar": {
+      "post": {
+        "tags": [
+          "Servi\u00e7os"
+        ],
+        "summary": "Inativa um servi\u00e7o (idempotente)",
+        "operationId": "inativar_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Servi\u00e7o n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nome duplicado ou servi\u00e7o inativo",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/estoque/ordens/{osId}/reservas": {
+      "get": {
+        "tags": [
+          "Estoque - reservas"
+        ],
+        "summary": "Consulta as reservas da OS (ativas, liberadas e consumidas)",
+        "operationId": "consultar",
+        "parameters": [
+          {
+            "name": "osId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Item de estoque n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Quantidade indispon\u00edvel, item inativo ou OS que j\u00e1 reservou o item",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Estoque - reservas"
+        ],
+        "summary": "Reserva um item de estoque para a OS",
+        "description": "Com dispon\u00edvel suficiente cria a reserva (201). Sem dispon\u00edvel, nada \u00e9 reservado e responde 409.",
+        "operationId": "reservar",
+        "parameters": [
+          {
+            "name": "osId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Item de estoque n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Quantidade indispon\u00edvel, item inativo ou OS que j\u00e1 reservou o item",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Reserva criada",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservaResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/estoque/ordens/{osId}/reservas/liberar": {
+      "post": {
+        "tags": [
+          "Estoque - reservas"
+        ],
+        "summary": "Libera as reservas ativas da OS, ou s\u00f3 a de um item (idempotente)",
+        "operationId": "liberar",
+        "parameters": [
+          {
+            "name": "osId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "query",
+            "description": "Libera s\u00f3 a reserva deste item; omitido libera todas as da OS",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Item de estoque n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Quantidade indispon\u00edvel, item inativo ou OS que j\u00e1 reservou o item",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/estoque/ordens/{osId}/baixa": {
+      "post": {
+        "tags": [
+          "Estoque - reservas"
+        ],
+        "summary": "D\u00e1 baixa nas reservas ativas da OS (tudo ou nada, idempotente)",
+        "description": "Diminui o saldo dos itens e consome as reservas; devolve as reservas consumidas, vazia se n\u00e3o havia ativas.",
+        "operationId": "baixar",
+        "parameters": [
+          {
+            "name": "osId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Item de estoque n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Quantidade indispon\u00edvel, item inativo ou OS que j\u00e1 reservou o item",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/estoque/itens": {
+      "get": {
+        "tags": [
+          "Estoque - itens"
+        ],
+        "summary": "Lista os itens, com filtro opcional de ativos/inativos",
+        "operationId": "listar_2",
+        "parameters": [
+          {
+            "name": "ativo",
+            "in": "query",
+            "description": "true lista s\u00f3 ativos; false s\u00f3 inativos; omitido lista todos",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Item de estoque n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nome duplicado, item inativo ou com reservas ativas",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Estoque - itens"
+        ],
+        "summary": "Cadastra uma pe\u00e7a ou insumo",
+        "operationId": "cadastrar_2",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemEstoqueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Item de estoque n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nome duplicado, item inativo ou com reservas ativas",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/estoque/itens/{id}/inativar": {
+      "post": {
+        "tags": [
+          "Estoque - itens"
+        ],
+        "summary": "Inativa um item sem reservas ativas (idempotente)",
+        "operationId": "inativar_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Item de estoque n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nome duplicado, item inativo ou com reservas ativas",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/estoque/itens/{id}/entradas": {
+      "post": {
+        "tags": [
+          "Estoque - itens"
+        ],
+        "summary": "Registra uma entrada (reposi\u00e7\u00e3o) de estoque",
+        "operationId": "registrarEntrada",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntradaEstoqueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Item de estoque n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nome duplicado, item inativo ou com reservas ativas",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/clientes": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Lista os clientes, com filtro opcional de ativos/inativos",
+        "operationId": "listar_3",
+        "parameters": [
+          {
+            "name": "ativo",
+            "in": "query",
+            "description": "true lista s\u00f3 ativos; false s\u00f3 inativos; omitido lista todos",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Cliente n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Documento duplicado, cliente inativo ou com ve\u00edculos ativos",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Cadastra um cliente",
+        "operationId": "cadastrar_3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClienteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Cliente n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Documento duplicado, cliente inativo ou com ve\u00edculos ativos",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/clientes/{id}/inativar": {
+      "post": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Inativa um cliente sem ve\u00edculos ativos (idempotente)",
+        "operationId": "inativar_3",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Cliente n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Documento duplicado, cliente inativo ou com ve\u00edculos ativos",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/public/orcamentos/{token}/rejeitar": {
+      "post": {
+        "tags": [
+          "orcamento-cliente-controller"
+        ],
+        "operationId": "rejeitar",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejeitarOrcamentoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/orcamentos/{token}/aprovar": {
+      "post": {
+        "tags": [
+          "orcamento-cliente-controller"
+        ],
+        "operationId": "aprovar",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "autenticacao-controller"
+        ],
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/ordens": {
+      "get": {
+        "tags": [
+          "consultar-ordens-admin-controller"
+        ],
+        "operationId": "listar_4",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaResponseResumoOrdemServicoResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "ordem-servico-controller"
+        ],
+        "operationId": "criar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarOrdemServicoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdemServicoCriadaResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/ordens/{id}/orcamento": {
+      "post": {
+        "tags": [
+          "orcamento-controller"
+        ],
+        "operationId": "gerar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GerarOrcamentoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/ordens/{id}/orcamento/revisar": {
+      "post": {
+        "tags": [
+          "revisar-orcamento-controller"
+        ],
+        "operationId": "revisar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GerarOrcamentoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/ordens/{id}/orcamento/rejeitar": {
+      "post": {
+        "tags": [
+          "rejeitar-orcamento-controller"
+        ],
+        "operationId": "rejeitar_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejeitarOrcamentoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/ordens/{id}/orcamento/aprovar": {
+      "post": {
+        "tags": [
+          "aprovar-orcamento-controller"
+        ],
+        "operationId": "aprovar_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/ordens/{id}/execucao/iniciar": {
+      "post": {
+        "tags": [
+          "execucao-controller"
+        ],
+        "operationId": "iniciar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/ordens/{id}/execucao/finalizar": {
+      "post": {
+        "tags": [
+          "execucao-controller"
+        ],
+        "operationId": "finalizar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalizarExecucaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/ordens/{id}/entrega": {
+      "post": {
+        "tags": [
+          "entrega-controller"
+        ],
+        "operationId": "entregar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprovanteResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/ordens/{id}/diagnostico/inspecao": {
+      "post": {
+        "tags": [
+          "diagnostico-controller"
+        ],
+        "operationId": "inspecao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrarInspecaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosticoResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/ordens/{id}/diagnostico/iniciar": {
+      "post": {
+        "tags": [
+          "diagnostico-controller"
+        ],
+        "operationId": "iniciar_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosticoResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/ordens/{id}/diagnostico/finalizar": {
+      "post": {
+        "tags": [
+          "diagnostico-controller"
+        ],
+        "operationId": "finalizar_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalizarDiagnosticoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosticoResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/orcamentos/expirar": {
+      "post": {
+        "tags": [
+          "expiracao-controller"
+        ],
+        "operationId": "expirar",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "format": "int32"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/veiculos/placa/{placa}": {
+      "get": {
+        "tags": [
+          "Ve\u00edculos"
+        ],
+        "summary": "Busca um ve\u00edculo pela placa",
+        "operationId": "buscarPorPlaca",
+        "parameters": [
+          {
+            "name": "placa",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ativo",
+            "in": "query",
+            "description": "true trata ve\u00edculo inativo como n\u00e3o encontrado",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Ve\u00edculo ou cliente n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Placa duplicada, ve\u00edculo inativo ou cliente inativo",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/clientes/documento/{documento}": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Busca um cliente pelo CPF/CNPJ",
+        "operationId": "buscarPorDocumento",
+        "parameters": [
+          {
+            "name": "documento",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ativo",
+            "in": "query",
+            "description": "true trata cliente inativo como n\u00e3o encontrado",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Dado inv\u00e1lido",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inv\u00e1lido ou expirado"
+          },
+          "404": {
+            "description": "Cliente n\u00e3o encontrado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Documento duplicado, cliente inativo ou com ve\u00edculos ativos",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/public/ordens": {
+      "get": {
+        "tags": [
+          "consultar-ordens-controller"
+        ],
+        "operationId": "porIdentificador",
+        "parameters": [
+          {
+            "name": "placa",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documento",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrdemServicoResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/ordens/{numero}": {
+      "get": {
+        "tags": [
+          "consultar-ordens-controller"
+        ],
+        "operationId": "porNumero",
+        "parameters": [
+          {
+            "name": "numero",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdemServicoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/orcamentos/{token}": {
+      "get": {
+        "tags": [
+          "orcamento-cliente-controller"
+        ],
+        "operationId": "consultar_1",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoClienteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ping": {
+      "get": {
+        "tags": [
+          "home-controller"
+        ],
+        "operationId": "ping",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/relatorios/tempo-medio-execucao": {
+      "get": {
+        "tags": [
+          "relatorio-controller"
+        ],
+        "operationId": "tempoMedioExecucao",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TempoMedioExecucaoResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/ordens/{id}": {
+      "get": {
+        "tags": [
+          "consultar-ordens-admin-controller"
+        ],
+        "operationId": "detalhar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdemServicoDetalheResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "VeiculoAlteracaoRequest": {
+        "type": "object",
+        "description": "Dados alter\u00e1veis de um ve\u00edculo (a placa n\u00e3o muda)",
+        "properties": {
+          "marca": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Marca",
+            "example": "Fiat"
+          },
+          "modelo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Modelo",
+            "example": "Uno"
+          },
+          "ano": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Ano do ve\u00edculo",
+            "example": 2020
+          },
+          "clienteId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Identificador do cliente dono; informe outro para trocar o dono",
+            "example": 1
+          }
+        }
+      },
+      "ErroResponse": {
+        "type": "object",
+        "description": "Erro de neg\u00f3cio devolvido pela API",
+        "properties": {
+          "erro": {
+            "type": "string",
+            "description": "Mensagem do erro",
+            "example": "CPF/CNPJ inv\u00e1lido"
+          },
+          "campo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Campo relacionado ao erro, quando houver",
+            "example": "documento"
+          }
+        },
+        "required": [
+          "erro"
+        ]
+      },
+      "ServicoRequest": {
+        "type": "object",
+        "description": "Dados para cadastrar ou alterar um servi\u00e7o",
+        "properties": {
+          "nome": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do servi\u00e7o (\u00fanico)",
+            "example": "Troca de \u00f3leo"
+          },
+          "descricao": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Descri\u00e7\u00e3o opcional",
+            "example": "Troca de \u00f3leo e filtro do motor"
+          },
+          "preco": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Pre\u00e7o em reais, n\u00e3o negativo",
+            "example": 150.0
+          }
+        }
+      },
+      "ItemEstoqueAlteracaoRequest": {
+        "type": "object",
+        "description": "Dados alter\u00e1veis de um item (saldo e reservas n\u00e3o mudam por aqui)",
+        "properties": {
+          "nome": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do item (\u00fanico)",
+            "example": "Pastilha de freio"
+          },
+          "descricao": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Descri\u00e7\u00e3o opcional",
+            "example": "Dianteira, linha popular"
+          },
+          "tipo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Tipo do item",
+            "enum": [
+              "PECA",
+              "INSUMO"
+            ],
+            "example": "PECA"
+          },
+          "preco": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Pre\u00e7o de venda em reais, n\u00e3o negativo",
+            "example": 200.0
+          }
+        }
+      },
+      "ClienteAlteracaoRequest": {
+        "type": "object",
+        "description": "Dados alter\u00e1veis de um cliente (o documento n\u00e3o muda)",
+        "properties": {
+          "nome": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do cliente",
+            "example": "Maria Silva"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "E-mail do cliente",
+            "example": "maria@email.com"
+          }
+        }
+      },
+      "DecisaoOrcamentoWebhookRequest": {
+        "type": "object",
+        "properties": {
+          "ordemServicoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "decisao": {
+            "type": "string"
+          },
+          "motivo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "decisao",
+          "ordemServicoId"
+        ]
+      },
+      "VeiculoRequest": {
+        "type": "object",
+        "description": "Dados para cadastrar um ve\u00edculo",
+        "properties": {
+          "placa": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Placa (padr\u00e3o antigo ou Mercosul)",
+            "example": "ABC1D23"
+          },
+          "marca": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Marca",
+            "example": "Fiat"
+          },
+          "modelo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Modelo",
+            "example": "Uno"
+          },
+          "ano": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Ano do ve\u00edculo",
+            "example": 2020
+          },
+          "clienteId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Identificador do cliente dono (deve estar ativo)",
+            "example": 1
+          }
+        }
+      },
+      "ReservaRequest": {
+        "type": "object",
+        "description": "Pedido de reserva de um item de estoque para uma OS",
+        "properties": {
+          "itemId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Identificador do item de estoque (deve estar ativo)",
+            "example": 1
+          },
+          "quantidade": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Quantidade inteira maior que zero",
+            "example": 1
+          }
+        }
+      },
+      "ReservaResponse": {
+        "type": "object",
+        "description": "Reserva de um item para uma OS",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "osId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Identificador da OS dona da reserva",
+            "example": 7
+          },
+          "itemId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "quantidade": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "situacao": {
+            "type": "string",
+            "description": "Situa\u00e7\u00e3o da reserva",
+            "enum": [
+              "ATIVA",
+              "LIBERADA",
+              "CONSUMIDA"
+            ],
+            "example": "ATIVA"
+          }
+        },
+        "required": [
+          "id",
+          "itemId",
+          "osId",
+          "quantidade",
+          "situacao"
+        ]
+      },
+      "ItemEstoqueRequest": {
+        "type": "object",
+        "description": "Dados para cadastrar um item de estoque (pe\u00e7a ou insumo)",
+        "properties": {
+          "nome": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do item (\u00fanico)",
+            "example": "Pastilha de freio"
+          },
+          "descricao": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Descri\u00e7\u00e3o opcional",
+            "example": "Dianteira, linha popular"
+          },
+          "tipo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Tipo do item",
+            "enum": [
+              "PECA",
+              "INSUMO"
+            ],
+            "example": "PECA"
+          },
+          "preco": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Pre\u00e7o de venda em reais, n\u00e3o negativo",
+            "example": 200.0
+          },
+          "saldoInicial": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Saldo inicial opcional (padr\u00e3o 0)",
+            "example": 10
+          }
+        }
+      },
+      "EntradaEstoqueRequest": {
+        "type": "object",
+        "description": "Entrada (reposi\u00e7\u00e3o) de estoque",
+        "properties": {
+          "quantidade": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Quantidade inteira maior que zero",
+            "example": 10
+          }
+        }
+      },
+      "ClienteRequest": {
+        "type": "object",
+        "description": "Dados para cadastrar um cliente",
+        "properties": {
+          "documento": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "CPF ou CNPJ, com ou sem pontua\u00e7\u00e3o",
+            "example": "123.456.789-09"
+          },
+          "nome": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do cliente",
+            "example": "Maria Silva"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "E-mail do cliente",
+            "example": "maria@email.com"
+          }
+        }
+      },
+      "RejeitarOrcamentoRequest": {
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "OrcamentoResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "total"
+        ]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "nomeUsuario": {
+            "type": "string"
+          },
+          "senha": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nomeUsuario",
+          "senha"
+        ]
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "expiraEmSegundos": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "expiraEmSegundos",
+          "tipo",
+          "token"
+        ]
+      },
+      "CriarOrdemServicoRequest": {
+        "type": "object",
+        "properties": {
+          "documento": {
+            "type": "string"
+          },
+          "placa": {
+            "type": "string"
+          },
+          "marca": {
+            "type": "string"
+          },
+          "modelo": {
+            "type": "string"
+          },
+          "ano": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "relato": {
+            "type": "string"
+          },
+          "nome": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "servicos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServicoSolicitadoRequest"
+            }
+          },
+          "pecas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PecaSolicitadaRequest"
+            }
+          }
+        },
+        "required": [
+          "ano",
+          "documento",
+          "marca",
+          "modelo",
+          "pecas",
+          "placa",
+          "relato",
+          "servicos"
+        ]
+      },
+      "PecaSolicitadaRequest": {
+        "type": "object",
+        "properties": {
+          "itemEstoqueId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "quantidade": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "descricao": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valor": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      },
+      "ServicoSolicitadoRequest": {
+        "type": "object",
+        "properties": {
+          "servicoId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "descricao": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valor": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      },
+      "OrdemServicoCriadaResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "GerarOrcamentoRequest": {
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemOrcamentoRequest"
+            }
+          }
+        },
+        "required": [
+          "itens"
+        ]
+      },
+      "ItemOrcamentoRequest": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valor": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "servicoId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "itemEstoqueId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "quantidade": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        },
+        "required": [
+          "tipo"
+        ]
+      },
+      "FinalizarExecucaoRequest": {
+        "type": "object",
+        "properties": {
+          "todosAplicados": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "todosAplicados"
+        ]
+      },
+      "ComprovanteResponse": {
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "placa": {
+            "type": "string"
+          },
+          "marca": {
+            "type": "string"
+          },
+          "modelo": {
+            "type": "string"
+          },
+          "documento": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "entregueEm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "documento",
+          "marca",
+          "modelo",
+          "placa",
+          "status"
+        ]
+      },
+      "RegistrarInspecaoRequest": {
+        "type": "object",
+        "properties": {
+          "observacoes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "observacoes"
+        ]
+      },
+      "DiagnosticoResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "liberadoParaOrcamento": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "liberadoParaOrcamento",
+          "status"
+        ]
+      },
+      "FinalizarDiagnosticoRequest": {
+        "type": "object",
+        "properties": {
+          "pecaIdentificada": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pecaIdentificada"
+        ]
+      },
+      "OrdemServicoResponse": {
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "documento": {
+            "type": "string"
+          },
+          "placa": {
+            "type": "string"
+          },
+          "marca": {
+            "type": "string"
+          },
+          "modelo": {
+            "type": "string"
+          },
+          "ano": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "relato": {
+            "type": "string"
+          },
+          "linhaDoTempo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransicaoResponse"
+            }
+          }
+        },
+        "required": [
+          "ano",
+          "documento",
+          "linhaDoTempo",
+          "marca",
+          "modelo",
+          "placa",
+          "relato",
+          "status"
+        ]
+      },
+      "TransicaoResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "momento": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "momento",
+          "status"
+        ]
+      },
+      "ItemOrcamentoClienteResponse": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "quantidade": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "valor": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "descricao",
+          "tipo",
+          "valor"
+        ]
+      },
+      "OrcamentoClienteResponse": {
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemOrcamentoClienteResponse"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "validoAte": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "itens",
+          "numero",
+          "status",
+          "total",
+          "validoAte"
+        ]
+      },
+      "TempoMedioExecucaoResponse": {
+        "type": "object",
+        "properties": {
+          "temDados": {
+            "type": "boolean"
+          },
+          "mediaMinutos": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "mensagem": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "temDados"
+        ]
+      },
+      "PaginaResponseResumoOrdemServicoResponse": {
+        "type": "object",
+        "properties": {
+          "conteudo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResumoOrdemServicoResponse"
+            }
+          },
+          "pagina": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tamanho": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElementos": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPaginas": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "conteudo",
+          "pagina",
+          "tamanho",
+          "totalElementos",
+          "totalPaginas"
+        ]
+      },
+      "ResumoOrdemServicoResponse": {
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "documento": {
+            "type": "string"
+          },
+          "placa": {
+            "type": "string"
+          },
+          "marca": {
+            "type": "string"
+          },
+          "modelo": {
+            "type": "string"
+          },
+          "ano": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "relato": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ano",
+          "documento",
+          "marca",
+          "modelo",
+          "numero",
+          "placa",
+          "relato",
+          "status"
+        ]
+      },
+      "ExecucaoResponse": {
+        "type": "object",
+        "properties": {
+          "iniciadaEm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finalizadaEm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ItemSolicitadoResponse": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valor": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "servicoId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "itemEstoqueId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "quantidade": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        },
+        "required": [
+          "tipo"
+        ]
+      },
+      "OrcamentoDetalheResponse": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "validoAte": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "aprovadoEm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "motivoRejeicao": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "servicos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServicoOrcamentoResponse"
+            }
+          },
+          "pecas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PecaOrcamentoResponse"
+            }
+          }
+        },
+        "required": [
+          "pecas",
+          "servicos",
+          "total",
+          "validoAte"
+        ]
+      },
+      "OrdemServicoDetalheResponse": {
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "documento": {
+            "type": "string"
+          },
+          "placa": {
+            "type": "string"
+          },
+          "marca": {
+            "type": "string"
+          },
+          "modelo": {
+            "type": "string"
+          },
+          "ano": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "relato": {
+            "type": "string"
+          },
+          "observacoes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "liberadoParaOrcamento": {
+            "type": "boolean"
+          },
+          "itensSolicitados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemSolicitadoResponse"
+            }
+          },
+          "orcamento": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OrcamentoDetalheResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "execucao": {
+            "$ref": "#/components/schemas/ExecucaoResponse"
+          },
+          "historico": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransicaoResponse"
+            }
+          }
+        },
+        "required": [
+          "ano",
+          "documento",
+          "execucao",
+          "historico",
+          "itensSolicitados",
+          "liberadoParaOrcamento",
+          "marca",
+          "modelo",
+          "placa",
+          "relato",
+          "status"
+        ]
+      },
+      "PecaOrcamentoResponse": {
+        "type": "object",
+        "properties": {
+          "descricao": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "number"
+          },
+          "itemEstoqueId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "quantidade": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        },
+        "required": [
+          "descricao",
+          "valor"
+        ]
+      },
+      "ServicoOrcamentoResponse": {
+        "type": "object",
+        "properties": {
+          "descricao": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "descricao",
+          "valor"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "webhookToken": {
+        "type": "apiKey",
+        "name": "X-Webhook-Token",
+        "in": "header"
+      }
+    }
+  }
+}
