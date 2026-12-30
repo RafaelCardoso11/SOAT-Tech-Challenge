@@ -1,7 +1,7 @@
 # Documento de Arquitetura — Sistema de Gestão de Oficina Mecânica
 
 **Curso:** SOAT — Software Architecture · **Fases:** 1 e 2 (Tech Challenge FIAP)
-**Status:** Aprovado e em implementação · **Atualizado em:** 2026-11-02
+**Status:** Aprovado e em implementação · **Atualizado em:** 2026-12-30
 **Stack definida:** Kotlin + Spring Boot · PostgreSQL
 **Abordagem de trabalho:** Spec-Driven Development (SDD)
 
@@ -28,9 +28,10 @@ Serviços, aplicando **DDD** e boas práticas de qualidade e segurança. Escopo 
 - Monitoramento do **tempo médio de execução** (UC13 — consulta administrativa, calculada entre os
   eventos "Execução iniciada" e "Execução finalizada").
 
-Os casos de uso estão descritos em BDD (`docs/bdd/uc01..uc13`): os **12** derivados
-do Event Storming (`docs/ddd/event-storming.pdf`) mais o **UC13** (tempo médio de execução), que
-atende diretamente a um requisito do enunciado e não gera evento de domínio. Este documento é a ponte
+Os casos de uso estão descritos em BDD (`docs/bdd/uc01..uc16`): os **12** derivados
+do Event Storming (`docs/ddd/event-storming.pdf`), o **UC13** (tempo médio de execução), que
+atende diretamente a um requisito do enunciado e não gera evento de domínio, e os três da Fase 2: **UC14** (listagem
+por prioridade), **UC15** (aviso de mudança de status) e **UC16** (decisão do orçamento por webhook). Este documento é a ponte
 entre essa descrição de domínio e a
 implementação técnica.
 
@@ -106,8 +107,9 @@ como serviço independente no futuro, sem reescrever o domínio.
 ```
 
 **Regra de dependência (hexagonal):** o fluxo de dependência aponta sempre para dentro.
-`domain` não conhece `application`; `application` não conhece `adapter`; nada do núcleo conhece Spring.
-Frameworks ficam nas bordas (adapters). Isso é o que torna o domínio testável e portável.
+`domain` não conhece `application`; `application` não conhece `adapter`; o `domain` não importa nenhum framework.
+Frameworks ficam nas bordas (adapters), com uma exceção assumida: a anotação `@Transactional` do Spring nos casos de
+uso (ADR-0009). Isso é o que torna o domínio testável e portável.
 
 **Mapa "camadas (PDF)" ↔ "hexagonal":**
 
@@ -165,6 +167,10 @@ os `.feature` de `docs/bdd/`. **Jacoco** com gate de **80%** sobre `domain` + `a
 ### ADR-0009 — Transações e consistência
 Consistência **forte dentro do contexto** (uma transação por caso de uso); **eventual entre contextos**
 via eventos. Ver §9.
+O limite da transação é declarado com `@Transactional` na própria classe do caso de uso, em `application`. É a única
+dependência de framework do núcleo, e só uma anotação: os casos de uso continuam instanciados sem Spring nos testes
+unitários. **Alternativa:** uma porta de transação ou um decorador por caso de uso no adapter, que manteria a camada
+sem nenhum import do Spring ao custo de mais uma classe por caso de uso.
 
 ### ADR-0010 — Serviço de Notificação por e-mail (SMTP)
 **Decisão:** o canal de notificação ao cliente (orçamento gerado/expirado, veículo pronto — UC03, UC08,
@@ -219,7 +225,7 @@ a OS protege seu modelo com uma **camada anticorrupção (ACL)** em cada porta d
 
 | Módulo | Subdomínio | Agregados / Entidades | VOs principais | UCs |
 |--------|-----------|------------------------|----------------|-----|
-| **ordemservico** | Principal | `OrdemServico` (raiz), `Orcamento`, `ItemOrcamento` | `StatusOS`, `StatusOrcamento` | UC01–UC13 |
+| **ordemservico** | Principal | `OrdemServico` (raiz), `Orcamento`, `ItemOrcamento` | `StatusOS`, `Veiculo`, `TransicaoStatus` | UC01–UC16 |
 | **cadastro** | Suporte | `Cliente` (raiz), `Veiculo`, `Servico` | `Documento` (CPF/CNPJ), `Placa`, `Dinheiro` | CRUD |
 | **estoque** | Suporte | `ItemEstoque` (raiz, peça ou insumo), `Reserva` | `Quantidade`, `TipoItem`, `SituacaoReserva` | UC04, UC09 |
 | **autenticacao** | Genérico | `Usuario` | `TokenEmitido` | (transversal) |
@@ -285,11 +291,11 @@ Package root: `com.fiap.soat.oficina`. Build Gradle multi-módulo; `bootstrap` �
 ├── specs/
 │   └── <feature-slug>/              # SDD por feature: spec.md · plan.md · tasks.md
 ├── docs/
-│   ├── arquitetura.md               # ESTE documento
-│   ├── adr/                         # ADRs
+│   ├── arquitetura.md               # ESTE documento, com os ADRs resumidos (§4 e §12)
 │   ├── bdd/                         # cenários BDD (.feature) por caso de uso
-│   ├── c4/                          # diagramas C4 níveis 1 a 3 (Mermaid)
+│   ├── c4/                          # diagramas C4 níveis 1 a 3 e implantação (Mermaid)
 │   ├── ddd/                         # fluxograma do Event Storming e mapa de contexto
+│   ├── evidencias/                  # registro da validação na AWS
 │   └── security/                    # relatório do Trivy
 │
 ├── bootstrap/                       # aplicação Spring Boot (main)
@@ -347,6 +353,9 @@ documentados em cada `specs/<feature>/plan.md`. Rotas:
 | `/api/v1/admin/estoque/itens` | estoque | JWT |
 | `/api/admin/ordens/**`, `/api/admin/orcamentos/expirar`, `/api/admin/relatorios/tempo-medio-execucao` | ordemservico | JWT |
 | `/api/public/ordens/{numero}`, `/api/public/ordens?placa=&documento=` | ordemservico (UC12) | público |
+| `/api/public/orcamentos/{token}` (`/aprovar`, `/rejeitar`) | ordemservico (UC05, UC06) | token do orçamento, enviado por e-mail |
+| `/api/webhooks/orcamentos` | ordemservico (UC16) | segredo no cabeçalho `X-Webhook-Token` |
+| `/actuator/health/**` | bootstrap | público, usado pelas probes do Kubernetes |
 
 > As rotas da OS nasceram sem o `/v1`; padronizar o prefixo é uma pendência de baixo risco.
 
@@ -454,11 +463,36 @@ namespace, imagem, HPA, recursos e Secrets. Uma `Application` do Argo CD aponta 
 parte (Sealed Secrets/External Secrets na evolução).
 
 ### ADR-0013 — Pipeline de CI/CD no GitHub Actions com imagem no GHCR
-**Decisão:** PRs rodam o CI (build, testes, Jacoco). Na `main`, o workflow **CI/CD** reutiliza o CI, publica a
+**Decisão:** PRs rodam o CI (build, testes, Jacoco e validação do Terraform, sem credenciais). Na `main`, o workflow **CI/CD** reutiliza o CI, publica a
 imagem no **GHCR** (`:sha` e `:latest`), cria um cluster kind no runner, aplica banco e aplicação pelo overlay
 de dev e faz um smoke test.
 **Consequências:** +cada merge prova o deploy de ponta a ponta; −o cluster do CI é efêmero, e o
 deploy na AWS é feito à mão com o `k8s/deploy-aws.sh`.
+
+### ADR-0014 — Saúde dos pods e migrations com várias réplicas
+**Decisão:** o `spring-boot-starter-actuator` expõe `/actuator/health/liveness` e `/actuator/health/readiness`, usados pelas
+três probes do `Deployment` (`k8s/base/app/deployment.yaml`):
+
+| Probe | Endpoint | Efeito |
+|---|---|---|
+| `startupProbe` | `liveness` | dá até 3 min para a subida, incluindo as migrations, antes de as outras probes valerem |
+| `livenessProbe` | `liveness` | reinicia o contêiner que travou |
+| `readinessProbe` | `readiness` | só envia tráfego ao pod pronto |
+
+As migrations do **Flyway** rodam na subida de cada pod. Quando várias réplicas sobem juntas, o Flyway usa uma trava no
+próprio PostgreSQL (*advisory lock*): uma réplica aplica as migrations, e as outras esperam e encontram o schema
+atualizado. O *rolling update* usa `maxUnavailable: 0`, então os pods antigos só saem depois que os novos ficam prontos,
+e um initContainer espera o banco aceitar conexões.
+**Consequências:** +sem job separado de migration; +uma migration com erro impede o pod novo de ficar pronto, e a versão
+anterior segue atendendo. −Durante a troca, a versão antiga usa o schema novo: **toda migration precisa ser compatível
+com a versão anterior**. Remover ou renomear coluna exige duas entregas: primeiro o código deixa de usar, depois a
+migration remove. As da Fase 2 (V15 e V16) só criam tabelas.
+**Alternativas:** Job ou initContainer de migration — separa as responsabilidades, mas acrescenta uma etapa ao deploy sem
+ganho no tamanho atual.
+
+### Validação
+O ambiente da AWS foi provisionado, testado sob carga e destruído em 2026-12-13. Comandos, tempos e resultados em
+[`docs/evidencias/validacao-aws.md`](evidencias/validacao-aws.md).
 
 ### Riscos conhecidos
 - **PostgreSQL no cluster:** usado nos overlays `dev` e `prod`; na AWS, o banco é o RDS.

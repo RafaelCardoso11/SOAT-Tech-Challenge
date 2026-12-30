@@ -32,3 +32,6 @@ Ao terminar a gravação, destrua o ambiente como descrito em [`infra/README.md`
 continua cobrando.
 
 Dados de exemplo para a parte das APIs: `docs/apresentacao/fase2/demo.http`.
+
+Se o lab não estiver disponível na gravação, os resultados do teste já feito no EKS (tempos, APIs e HPA de 2 a 6 pods) estão em
+[`docs/evidencias/validacao-aws.md`](../../evidencias/validacao-aws.md).

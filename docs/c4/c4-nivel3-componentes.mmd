@@ -2,7 +2,7 @@
 %% Um subgraph por bounded context; dentro dele, as camadas hexagonais. Só as ligações entre camadas e
 %% entre contextos aparecem, para o diagrama não virar um emaranhado de setas.
 flowchart TB
-    USR["Cliente / Atendente / Mecânico"]
+    USR["Cliente / Atendente / Mecânico / Sistema parceiro"]
 
     subgraph API["API Oficina - Contêiner Docker (módulo bootstrap)"]
         direction TB
@@ -18,10 +18,10 @@ flowchart TB
 
         subgraph OS["ordemservico - principal"]
             direction TB
-            O_IN["OrdemServico, Diagnostico, Orcamento, Aprovar, Rejeitar e RevisarOrcamento, Execucao, Entrega, Relatorio e Expiracao Controllers, ConsultarOrdensController e OrcamentoClienteController (públicos), ExpiracaoScheduler"]
-            O_UC["CriarOrdemServico, RealizarDiagnostico, GerarOrcamento, Aprovar, Rejeitar, Revisar e ExpirarOrcamentos, DecidirOrcamentoPeloCliente, Iniciar e FinalizarExecucao, EntregarVeiculo, ConsultarOrdens, ConsultarTempoMedioExecucao"]
+            O_IN["OrdemServico, Diagnostico, Orcamento, Aprovar, Rejeitar e RevisarOrcamento, Execucao, Entrega, Relatorio e Expiracao Controllers, ConsultarOrdensController e OrcamentoClienteController (públicos), WebhookOrcamentoController, ExpiracaoScheduler"]
+            O_UC["CriarOrdemServico, RealizarDiagnostico, GerarOrcamento, Aprovar, Rejeitar, Revisar e ExpirarOrcamentos, DecidirOrcamentoPeloCliente, ProcessarDecisaoOrcamento, Iniciar e FinalizarExecucao, EntregarVeiculo, ConsultarOrdens, ConsultarTempoMedioExecucao, RepositorioQueNotificaStatus (decorador)"]
             O_DOM["OrdemServico (agregado), Orcamento, ItemOrcamento, StatusOS, TransicaoStatus, eventos de domínio"]
-            O_OUT["OrdemServicoRepositoryAdapter, PublicadorDeEventosSpring, NotificacaoPorEmail, EstoqueAdapter e CatalogoAdapter (ACLs)"]
+            O_OUT["OrdemServicoRepositoryAdapter, PublicadorDeEventosSpring, NotificacaoPorEmail, EstoqueAdapter, CatalogoAdapter e ClienteAdapter (ACLs)"]
         end
 
         subgraph CAD["cadastro - suporte"]
@@ -33,7 +33,7 @@ flowchart TB
 
         subgraph EST["estoque - suporte"]
             direction TB
-            E_IN["ItemEstoqueController"]
+            E_IN["ItemEstoque e Reserva Controllers"]
             E_UC["GerenciarItem, ConsultarItem, ReservarPeca, LiberarReserva, BaixarPecas, ConsultarReservas"]
             E_OUT["ItemEstoqueRepositoryAdapter (lock pessimista)"]
         end
@@ -52,7 +52,7 @@ flowchart TB
     C_IN --> C_UC --> C_OUT
     E_IN --> E_UC --> E_OUT
     O_OUT -- "reserva, libera, baixa e preço das peças (in-process, síncrono)" --> E_UC
-    O_OUT -- "preço dos serviços (in-process, síncrono)" --> C_UC
+    O_OUT -- "cliente e preço dos serviços (in-process, síncrono)" --> C_UC
     O_OUT -- "SMTP" --> MAIL
     A_OUT & O_OUT & C_OUT & E_OUT -- "JPA / JDBC" --> DB
     O_DOM & C_UC & E_UC -. "usa VOs" .-> SK

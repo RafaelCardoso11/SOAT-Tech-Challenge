@@ -1,20 +1,23 @@
 %% C4 Nível 2 - Contêineres. Feito como flowchart (e não C4Container) para importar no Miro.
+%% Onde cada contêiner roda (docker-compose, kind ou EKS): c4-implantacao.mmd.
 flowchart TB
     CLI["Cliente - Pessoa"]
     ATD["Atendente - Pessoa"]
     MEC["Mecânico - Pessoa"]
 
-    subgraph SYS["Sistema Oficina - docker-compose"]
+    subgraph SYS["Sistema Oficina"]
         API["API Oficina - Contêiner Docker - Kotlin + Spring Boot, monolito modular hexagonal, Swagger e JWT"]
-        DB[("PostgreSQL 16 - Contêiner Docker - Schemas autenticacao, cadastro, estoque e ordemservico, migrations Flyway")]
-        MAIL["Mailpit - Contêiner Docker - SMTP de dev com UI web na porta 8025"]
+        DB[("PostgreSQL 16 - Contêiner em dev e CI, RDS na AWS - Schemas autenticacao, cadastro, estoque e ordemservico, migrations Flyway")]
+        MAIL["Mailpit - Contêiner Docker - SMTP de demonstração com UI web na porta 8025"]
     end
 
+    EXT["Sistema parceiro - Sistema Externo"]
     SMTP["Servidor SMTP - Sistema Externo - usado em produção no lugar do Mailpit"]
 
     CLI -- "Consulta status /api/public/** [HTTPS/JSON]" --> API
     ATD -- "Cadastros, estoque, abertura da OS [HTTPS/JSON + JWT]" --> API
     MEC -- "Diagnóstico, orçamento, execução [HTTPS/JSON + JWT]" --> API
+    EXT -- "Decisão do orçamento /api/webhooks/orcamentos [HTTPS/JSON + X-Webhook-Token]" --> API
     API -- "Lê e grava [JDBC]" --> DB
     API -- "Envia e-mails [SMTP]" --> MAIL
     API -. "Envia e-mails em prod [SMTP]" .-> SMTP
@@ -24,4 +27,4 @@ flowchart TB
     classDef externo fill:#999999,stroke:#6B6B6B,color:#fff
     class CLI,ATD,MEC pessoa
     class API,DB,MAIL conteiner
-    class SMTP externo
+    class SMTP,EXT externo

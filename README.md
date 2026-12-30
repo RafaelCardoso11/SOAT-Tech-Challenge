@@ -14,6 +14,20 @@ deploy automatizado. Nesta fase a aplicação da Fase 1 evolui para:
 - **Manter a qualidade**: arquitetura hexagonal, SDD + BDD e testes automatizados com gate de cobertura
 - **Novas APIs**: abertura de OS com cliente, serviços e peças; listagem por prioridade; webhook de aprovação do orçamento; aviso de mudança de status por e-mail
 
+### Evolução do código desde a Fase 1
+
+A Fase 1 já nasceu em arquitetura hexagonal. Nesta fase, o código foi refatorado para receber as novas regras sem
+acoplar os módulos nem repetir lógica:
+
+- **OS e cadastro separados por porta**: a abertura da OS cadastra o cliente pela `ClientePort`, implementada pelo `ClienteAdapter`; o caso de uso não conhece o módulo `cadastro`.
+- **Aviso de status em um só lugar**: o decorador `RepositorioQueNotificaStatus` detecta a mudança ao salvar a OS, em vez de cada caso de uso chamar a notificação.
+- **Webhook sem regra duplicada**: `ProcessarDecisaoOrcamentoService` traduz a decisão externa e reaproveita os casos de uso de aprovar e rejeitar.
+- **Prioridade no domínio**: a ordem dos status em andamento fica em `StatusOS`, e a ordenação é feita no banco, com paginação.
+- **Pronto para várias réplicas**: o job de expiração de orçamentos usa trava distribuída (ShedLock).
+
+O domínio não importa nenhum framework. A única dependência do Spring nos casos de uso é o `@Transactional`
+([ADR-0009](docs/arquitetura.md#adr-0009--transações-e-consistência)).
+
 ### Componentes da aplicação
 
 ```mermaid
@@ -116,6 +130,12 @@ kind delete cluster --name oficina
 
 Estrutura dos manifestos, diferenças entre ambientes e uso com Argo CD: [`k8s/README.md`](k8s/README.md).
 
+**Saúde e atualização sem parada** ([ADR-0014](docs/arquitetura.md#adr-0014--saúde-dos-pods-e-migrations-com-várias-réplicas)):
+
+- **Probes**: startup, liveness e readiness usam o Spring Boot Actuator (`/actuator/health/liveness` e `/actuator/health/readiness`).
+- **Migrations**: o Flyway roda na subida de cada pod, e a trava no PostgreSQL garante que só uma réplica aplique as mudanças por vez.
+- **Rolling update**: `maxUnavailable: 0` mantém os pods antigos atendendo até os novos ficarem prontos.
+
 ### Provisionamento com Terraform (AWS)
 
 Cria a VPC, o cluster EKS com node group e metrics-server e o RDS PostgreSQL. Pré-requisitos: Terraform ≥ 1.10, AWS CLI v2,
@@ -138,11 +158,15 @@ terraform -chdir=infra destroy
 
 Recursos criados, custos, limites do lab e state: [`infra/README.md`](infra/README.md).
 
+**Validado na AWS em 2026-12-13**: 17 recursos criados em 11min31s, APIs funcionando com o RDS e HPA indo de 2 a 6 pods em
+54.505 requisições sem falha. O ambiente foi destruído ao final, para não consumir o crédito do lab. Registro completo:
+[`docs/evidencias/validacao-aws.md`](docs/evidencias/validacao-aws.md).
+
 ### Pipeline de CI/CD
 
 | Workflow | Quando | Etapas |
 |---|---|---|
-| [`ci.yml`](.github/workflows/ci.yml) | Pull requests | Build, testes unitários, integração (Testcontainers) e BDD, gate Jacoco |
+| [`ci.yml`](.github/workflows/ci.yml) | Pull requests | Build, testes unitários, integração (Testcontainers) e BDD, gate Jacoco; `fmt` e `validate` do Terraform, sem credenciais |
 | [`cd.yml`](.github/workflows/cd.yml) | Push na `main` | CI → imagem no GHCR → cluster kind → banco → aplicação → smoke test → estado do HPA |
 | [`security.yml`](.github/workflows/security.yml) | Push na `main` e semanal | Trivy na imagem |
 
@@ -223,6 +247,7 @@ Diagramas C4 em [`docs/c4/`](docs/c4/) (Mermaid, importáveis no Miro):
 - [Nível 1 — Contexto](docs/c4/c4-nivel1-contexto.mmd)
 - [Nível 2 — Contêineres](docs/c4/c4-nivel2-conteineres.mmd)
 - [Nível 3 — Componentes](docs/c4/c4-nivel3-componentes.mmd)
+- [Implantação — EKS e kind](docs/c4/c4-implantacao.mmd)
 
 ## Tecnologias
 
@@ -470,7 +495,7 @@ curl -X POST http://localhost:8080/api/v1/admin/estoque/ordens/7/reservas \
 ├── modules/        # Bounded contexts: autenticacao, cadastro, estoque, ordemservico
 ├── buildSrc/       # convenção de build (gate Jacoco)
 ├── specs/          # Spec-Driven Development: spec/plan/tasks por feature
-├── docs/           # arquitetura.md, apresentacao/ (roteiro, slides e demo do vídeo), bdd/, c4/, ddd/, security/ e enunciados/ (enunciado de cada fase)
+├── docs/           # arquitetura.md, apresentacao/ (roteiro, slides e demo do vídeo), bdd/, c4/, ddd/, evidencias/ (validação na AWS), security/ e enunciados/ (enunciado de cada fase)
 ├── docker/         # Dockerfile e docker-compose
 ├── infra/          # Terraform: VPC, EKS e RDS na AWS
 ├── k8s/            # Kustomize: base, overlays dev/prod/aws, Applications do Argo CD, metrics-server, carga (k6) e scripts de deploy
