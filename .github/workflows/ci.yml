@@ -12,6 +12,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+
+      - name: Formatação
+        run: terraform fmt -check -diff
+
+      # Sem o backend S3, o init só baixa os providers e dispensa credenciais da AWS.
+      - name: Inicialização
+        run: terraform init -backend=false -input=false
+
+      - name: Validação
+        run: terraform validate
+
   build:
     name: Build & Check
     runs-on: ubuntu-latest
