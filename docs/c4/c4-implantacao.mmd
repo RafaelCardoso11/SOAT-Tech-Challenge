@@ -1,0 +1,37 @@
+%% C4 - Implantação (Fase 2). Feito como flowchart (e não C4Deployment) para importar no Miro.
+flowchart TB
+    GH["GitHub Actions - CI, imagem Docker e deploy"]
+    GHCR["GHCR - Registro da imagem da API"]
+    TF["Terraform - infra/ - state em S3"]
+
+    subgraph AWS["AWS - ambiente de nuvem, namespace oficina-aws"]
+        subgraph EKS["Cluster EKS - 2 nós"]
+            API_A["API Oficina - Deployment com 2 a 6 pods, probes do Actuator"]
+            HPA_A["HPA - CPU 70% e memória 85%"]
+            MAIL_A["Mailpit - Deployment"]
+        end
+        RDS[("RDS PostgreSQL 16 - subnets privadas")]
+    end
+
+    subgraph KIND["kind - desenvolvimento e CI, namespace oficina-dev"]
+        API_K["API Oficina - Deployment com 1 a 4 pods, probes do Actuator"]
+        HPA_K["HPA - CPU 70% e memória 85%"]
+        MAIL_K["Mailpit - Deployment"]
+        PG_K[("PostgreSQL 16 - StatefulSet com volume")]
+    end
+
+    GH -- "publica a imagem" --> GHCR
+    GH -- "deploy a cada push na main" --> KIND
+    TF -- "cria" --> EKS & RDS
+    GHCR -- "k8s/deploy-aws.sh, manual" --> API_A
+    HPA_A -- "escala" --> API_A
+    HPA_K -- "escala" --> API_K
+    API_A -- "JDBC" --> RDS
+    API_A -- "SMTP" --> MAIL_A
+    API_K -- "JDBC" --> PG_K
+    API_K -- "SMTP" --> MAIL_K
+
+    classDef conteiner fill:#438DD5,stroke:#2E6295,color:#fff
+    classDef apoio fill:#C5DCF5,stroke:#5D82A8,color:#000
+    class API_A,API_K,RDS,PG_K,MAIL_A,MAIL_K conteiner
+    class GH,GHCR,TF,HPA_A,HPA_K apoio

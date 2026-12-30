@@ -2,7 +2,7 @@
 
 Provisiona o cluster **Amazon EKS** e o banco **Amazon RDS PostgreSQL** da Oficina na conta do **AWS Academy Learner Lab**.
 
-> Aplicado e validado em uma conta do Learner Lab em 2026-12-13. Decisões para o time: #125 (conta/região/state), #126 (banco), #127 (rede/custo) e #128 (CI/CD). Os valores abaixo seguem as propostas dessas issues.
+> Aplicado e validado em uma conta do Learner Lab em 2026-12-13 ([registro do teste](../docs/evidencias/validacao-aws.md)). Decisões para o time: #125 (conta/região/state), #126 (banco), #127 (rede/custo) e #128 (CI/CD). Os valores abaixo seguem as propostas dessas issues.
 
 ## Recursos criados
 

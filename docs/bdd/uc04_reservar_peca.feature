@@ -1,4 +1,5 @@
 # language: pt
+@implementado
 Funcionalidade: UC04 - Reservar Peça
   Como sistema (módulo de Estoque)
   Quero reservar as peças do orçamento
@@ -9,30 +10,29 @@ Funcionalidade: UC04 - Reservar Peça
 
   Cenário: Reservar peça disponível
     Dado que o estoque possui 3 unidades disponíveis da peça "Pastilha de freio"
-    Quando o sistema reservar 1 unidade da peça para a OS
-    Então o evento "Peça reservada" deve ser registrado
+    Quando o sistema tentar reservar 1 unidade da peça "Pastilha de freio" para a OS
+    Então o estoque deve registrar o evento "Peça reservada" para a OS
     E a reserva deve estar vinculada à OS
     E o estoque deve ter 2 unidades disponíveis da peça "Pastilha de freio"
 
   Cenário: Peça indisponível no estoque
     Dado que o estoque possui 0 unidades disponíveis da peça "Pastilha de freio"
-    Quando o sistema tentar reservar 1 unidade da peça para a OS
+    Quando o sistema tentar reservar 1 unidade da peça "Pastilha de freio" para a OS
     Então a reserva não deve ser criada
-    E o evento "Peça indisponível" deve ser registrado
-    E o atendente e o mecânico devem ser notificados
-    E o orçamento deve ficar disponível para revisão
+    E o estoque deve registrar o evento "Peça indisponível" para a OS
 
-  Cenário: Encerrar a OS quando não há alternativa de fornecimento
-    Dado que o evento "Peça indisponível" foi registrado para a OS
-    E não há alternativa de fornecimento para a peça "Pastilha de freio"
-    Quando o atendente encerrar a OS
-    Então o evento "OS encerrada" deve ser registrado
-    E o status da OS deve ser "Finalizada"
-    E as demais peças reservadas para a OS devem ser liberadas
+  Cenário: Encerrar a OS quando falta peça para o orçamento
+    Dado que o estoque possui 5 unidades disponíveis da peça "Disco de freio"
+    E que o estoque possui 0 unidades disponíveis da peça "Pastilha de freio"
+    Quando o orçamento da OS for gerado com as peças "Disco de freio" e "Pastilha de freio"
+    Então a falta de peça deve registrar o evento "OS encerrada"
+    E o status da OS após a falta de peça deve ser "Finalizada"
+    E o estoque deve ter 5 unidades disponíveis da peça "Disco de freio"
+    E a OS não deve ter reservas ativas
 
   Cenário: Peça reservada não pode ser usada por outra OS
     Dado que o estoque possui 1 unidade disponível da peça "Pastilha de freio"
-    E essa unidade foi reservada para a OS
-    Quando o sistema tentar reservar a mesma peça para outra OS
+    E que essa unidade da peça "Pastilha de freio" foi reservada para a OS
+    Quando o sistema tentar reservar 1 unidade da peça "Pastilha de freio" para outra OS
     Então a reserva da outra OS não deve ser criada
-    E o evento "Peça indisponível" deve ser registrado para a outra OS
+    E o estoque deve registrar o evento "Peça indisponível" para a outra OS
